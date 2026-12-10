@@ -212,7 +212,6 @@ export const CANVAS_COPY = {
   openInPaper: "Open in Paper",
   groupTerms: "Terms",
   groupHighlights: "Highlights",
-  groupNotes: "Notes",
   groupMerged: "From this paper",
   groupProjectTerms: "Shared terms",
   highlightNoPage: "Highlight",
@@ -378,7 +377,6 @@ export const CANVAS_SETTINGS_COPY = {
   grouping: "Grouping",
   groupTerms: "Terms inside a paper",
   groupHighlights: "Highlights inside a paper",
-  groupNotes: "Notes inside a paper",
   projectTerms: "Project-level terms",
   sort: "Sort by",
   maxTerms: "Max terms per canvas",
@@ -423,8 +421,6 @@ export const CANVAS_SETTINGS_COPY = {
   highlightText: "Highlight text",
 
   files: "File links",
-  noteNodesTitle: "Show note files",
-  noteNodesDesc: "Embed paper and glossary notes as file cards on these canvases.",
   paperNode: "Paper cards",
   termNode: "Term cards",
   backlinkToParent: "Link back to the parent canvas",
@@ -445,13 +441,6 @@ export const CANVAS_SETTINGS_COPY = {
   previewRawJson: "Show raw JSON",
   previewDrawingLabel: "Scaled drawing of the selected canvas",
   previewNoNodes: "This canvas has no cards.",
-} as const;
-
-export const CANVAS_LEVEL_LABELS = {
-  overview: "Overview",
-  project: "Project",
-  paper: "Paper",
-  term: "Term",
 } as const;
 
 export const CANVAS_KIND_LABELS = {

@@ -22443,7 +22443,6 @@ var CANVAS_COPY = {
   openInPaper: "Open in Paper",
   groupTerms: "Terms",
   groupHighlights: "Highlights",
-  groupNotes: "Notes",
   groupMerged: "From this paper",
   groupProjectTerms: "Shared terms",
   highlightNoPage: "Highlight",
@@ -22591,7 +22590,6 @@ var CANVAS_SETTINGS_COPY = {
   grouping: "Grouping",
   groupTerms: "Terms inside a paper",
   groupHighlights: "Highlights inside a paper",
-  groupNotes: "Notes inside a paper",
   projectTerms: "Project-level terms",
   sort: "Sort by",
   maxTerms: "Max terms per canvas",
@@ -22632,8 +22630,6 @@ var CANVAS_SETTINGS_COPY = {
   termText: "Term text",
   highlightText: "Highlight text",
   files: "File links",
-  noteNodesTitle: "Show note files",
-  noteNodesDesc: "Embed paper and glossary notes as file cards on these canvases.",
   paperNode: "Paper cards",
   termNode: "Term cards",
   backlinkToParent: "Link back to the parent canvas",
@@ -22651,12 +22647,6 @@ var CANVAS_SETTINGS_COPY = {
   previewRawJson: "Show raw JSON",
   previewDrawingLabel: "Scaled drawing of the selected canvas",
   previewNoNodes: "This canvas has no cards."
-};
-var CANVAS_LEVEL_LABELS = {
-  overview: "Overview",
-  project: "Project",
-  paper: "Paper",
-  term: "Term"
 };
 var CANVAS_KIND_LABELS = {
   hub: "Hub",
@@ -23701,15 +23691,7 @@ function paperClusters(c, paper, level, ownerId) {
     }
     clusters.push({ key: "highlights", label: CANVAS_COPY.groupHighlights, kind: "highlight", items });
   }
-  if (g.notes !== "hidden" && c.preset.files.noteNodes[c.level]) {
-    const items = [c.file("note", "note", level, paper.notePath, false, `paper:${paper.id}`)];
-    if (g.terms !== "hidden" && c.preset.files.termNode !== "file") {
-      const shown = g.maxTerms > 0 ? terms.slice(0, g.maxTerms) : terms;
-      for (const t of shown) items.push(c.file("note", "note", level, t.rep.notePath, false, `term:${t.rep.id}`));
-    }
-    clusters.push({ key: "notes", label: CANVAS_COPY.groupNotes, kind: "note", items });
-  }
-  const separate = clusters.filter((cl) => (cl.key === "terms" ? g.terms : cl.key === "highlights" ? g.highlights : g.notes) === "separate");
+  const separate = clusters.filter((cl) => (cl.key === "terms" ? g.terms : g.highlights) === "separate");
   const merged = clusters.filter((cl) => !separate.includes(cl));
   const out = separate.map((cl) => makeGroup(c, ownerId, cl.key, cl.label, cl.kind, level, cl.items));
   if (merged.length > 0) {
@@ -23893,10 +23875,6 @@ function buildTermCanvas(c, term) {
       if (shown.length < hs.length) items.push(moreItem(c, 1, hs.length - shown.length, "highlight", null));
       root.children.push(makeGroup(c, hub.id, "highlights", CANVAS_COPY.groupHighlights, "highlight", 1, items));
     }
-  }
-  if (g.notes !== "hidden" && c.preset.files.noteNodes.term) {
-    const note = c.file("note", "note", 1, term.rep.notePath, false, `term:${term.rep.id}`);
-    root.children.push(makeGroup(c, hub.id, "notes", CANVAS_COPY.groupNotes, "note", 1, [note]));
   }
   if (c.preset.files.backlinkToParent && s.emit.overview) {
     c.up.push(c.file("up", "note", 0, OVERVIEW_PATHS[s.root], false, "overview"));
@@ -26074,7 +26052,7 @@ async function ensureParentFolder(vault, filePath) {
 }
 
 // src/figures.ts
-var RESERVED_FOLDERS = [GLOSSARY_DIR2, PAPERS_DIR2, PROJECTS_DIR2];
+var FIGURES_DIR = "images";
 var LINK_UNSAFE = /[#^[\]|]/g;
 function linkSafe(name) {
   return name.replace(LINK_UNSAFE, "-");
@@ -26094,7 +26072,7 @@ function reserve(base, used) {
 }
 function figureFolderNames(papers) {
   var _a2;
-  const used = new Set(RESERVED_FOLDERS.map((name) => name.toLowerCase()));
+  const used = /* @__PURE__ */ new Set();
   const result = /* @__PURE__ */ new Map();
   for (const paper of [...papers].sort(byId)) {
     if (result.has(paper.id)) {
@@ -26143,7 +26121,13 @@ function planFigurePlacements(payload, folderRaw) {
     );
     placed.push({
       figure,
-      path: joinVaultPath(folder, shortFolder, `${basename2}.png`)
+      path: joinVaultPath(
+        folder,
+        PAPERS_DIR2,
+        FIGURES_DIR,
+        shortFolder,
+        `${basename2}.png`
+      )
     });
   }
   return placed;
@@ -26180,6 +26164,7 @@ async function syncFigures(vault, fetchImage, placements, previous, folderRaw) {
   const ownedBefore = new Set(Object.values(prev).map((entry) => entry.path));
   const targeted = new Set(placements.map((p) => p.path));
   const folders = new Set((_c = previous.folders) != null ? _c : []);
+  const papersFolder = joinVaultPath(folder, PAPERS_DIR2);
   const next = {};
   let stopDownloads = false;
   const ensureFolders = async (filePath) => {
@@ -26193,7 +26178,7 @@ async function syncFigures(vault, fetchImage, placements, previous, folderRaw) {
       }
       if (!await vault.isFolder(cursor)) {
         await vault.createFolder(cursor);
-        if (cursor !== folder && cursor.startsWith(`${folder}/`)) {
+        if (cursor !== folder && cursor !== papersFolder && cursor.startsWith(`${folder}/`)) {
           folders.add(cursor);
         }
       }
@@ -27401,7 +27386,6 @@ var CanvasLayoutSection = class {
     const cluster = CANVAS_OPTION_LABELS.cluster;
     this.dropdown(gr, CANVAS_SETTINGS_COPY.groupTerms, "", cluster, () => d().grouping.terms, (v) => d().grouping.terms = v);
     this.dropdown(gr, CANVAS_SETTINGS_COPY.groupHighlights, "", cluster, () => d().grouping.highlights, (v) => d().grouping.highlights = v);
-    this.dropdown(gr, CANVAS_SETTINGS_COPY.groupNotes, "", cluster, () => d().grouping.notes, (v) => d().grouping.notes = v);
     this.dropdown(gr, CANVAS_SETTINGS_COPY.projectTerms, "", CANVAS_OPTION_LABELS.projectTerms, () => d().grouping.projectTerms, (v) => {
       d().grouping.projectTerms = v;
     });
@@ -27459,10 +27443,6 @@ var CanvasLayoutSection = class {
       d().look.highlightText = v;
     });
     const fi = this.section(body, "files", CANVAS_SETTINGS_COPY.files);
-    new import_obsidian6.Setting(fi).setName(CANVAS_SETTINGS_COPY.noteNodesTitle).setDesc(CANVAS_SETTINGS_COPY.noteNodesDesc).setHeading();
-    for (const level of CANVAS_LEVELS) {
-      this.toggle(fi, CANVAS_LEVEL_LABELS[level], "", () => d().files.noteNodes[level], (v) => d().files.noteNodes[level] = v);
-    }
     this.dropdown(fi, CANVAS_SETTINGS_COPY.paperNode, "", CANVAS_OPTION_LABELS.entityNode, () => d().files.paperNode, (v) => d().files.paperNode = v);
     this.dropdown(fi, CANVAS_SETTINGS_COPY.termNode, "", CANVAS_OPTION_LABELS.entityNode, () => d().files.termNode, (v) => d().files.termNode = v);
     this.toggle(fi, CANVAS_SETTINGS_COPY.backlinkToParent, "", () => d().files.backlinkToParent, (v) => d().files.backlinkToParent = v);

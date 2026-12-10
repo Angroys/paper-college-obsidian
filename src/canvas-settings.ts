@@ -29,7 +29,6 @@ import {
 import {
   CANVAS_COLOR_PRESET_LABELS,
   CANVAS_KIND_LABELS,
-  CANVAS_LEVEL_LABELS,
   CANVAS_OPTION_LABELS,
   CANVAS_SETTINGS_COPY as C,
   canvasLevelColorLabel,
@@ -221,7 +220,6 @@ export class CanvasLayoutSection {
     type Cluster = CanvasPreset["grouping"]["terms"];
     this.dropdown(gr, C.groupTerms, "", cluster, () => d().grouping.terms, (v) => (d().grouping.terms = v as Cluster));
     this.dropdown(gr, C.groupHighlights, "", cluster, () => d().grouping.highlights, (v) => (d().grouping.highlights = v as Cluster));
-    this.dropdown(gr, C.groupNotes, "", cluster, () => d().grouping.notes, (v) => (d().grouping.notes = v as Cluster));
     this.dropdown(gr, C.projectTerms, "", CANVAS_OPTION_LABELS.projectTerms, () => d().grouping.projectTerms, (v) => {
       d().grouping.projectTerms = v as CanvasPreset["grouping"]["projectTerms"];
     });
@@ -287,10 +285,6 @@ export class CanvasLayoutSection {
 
     // File links
     const fi = this.section(body, "files", C.files);
-    new Setting(fi).setName(C.noteNodesTitle).setDesc(C.noteNodesDesc).setHeading();
-    for (const level of CANVAS_LEVELS) {
-      this.toggle(fi, CANVAS_LEVEL_LABELS[level], "", () => d().files.noteNodes[level], (v) => (d().files.noteNodes[level] = v));
-    }
     type Entity = CanvasPreset["files"]["paperNode"];
     this.dropdown(fi, C.paperNode, "", CANVAS_OPTION_LABELS.entityNode, () => d().files.paperNode, (v) => (d().files.paperNode = v as Entity));
     this.dropdown(fi, C.termNode, "", CANVAS_OPTION_LABELS.entityNode, () => d().files.termNode, (v) => (d().files.termNode = v as Entity));

@@ -696,16 +696,10 @@ function paperClusters(c: Canvas, paper: RPaper, level: number, ownerId: string)
     }
     clusters.push({ key: "highlights", label: CANVAS_COPY.groupHighlights, kind: "highlight", items });
   }
-  if (g.notes !== "hidden" && c.preset.files.noteNodes[c.level]) {
-    const items: Item[] = [c.file("note", "note", level, paper.notePath, false, `paper:${paper.id}`)];
-    if (g.terms !== "hidden" && c.preset.files.termNode !== "file") {
-      const shown = g.maxTerms > 0 ? terms.slice(0, g.maxTerms) : terms;
-      for (const t of shown) items.push(c.file("note", "note", level, t.rep.notePath, false, `term:${t.rep.id}`));
-    }
-    clusters.push({ key: "notes", label: CANVAS_COPY.groupNotes, kind: "note", items });
-  }
+  // No note cards: a paper note repeats the paper card and its Terms, a
+  // glossary note repeats its Term card. Nothing on a canvas appears twice.
 
-  const separate = clusters.filter((cl) => (cl.key === "terms" ? g.terms : cl.key === "highlights" ? g.highlights : g.notes) === "separate");
+  const separate = clusters.filter((cl) => (cl.key === "terms" ? g.terms : g.highlights) === "separate");
   const merged = clusters.filter((cl) => !separate.includes(cl));
   const out: Tree[] = separate.map((cl) => makeGroup(c, ownerId, cl.key, cl.label, cl.kind, level, cl.items));
   if (merged.length > 0) {
@@ -912,10 +906,6 @@ function buildTermCanvas(c: Canvas, term: DTerm): Tree {
       if (shown.length < hs.length) items.push(moreItem(c, 1, hs.length - shown.length, "highlight", null));
       root.children.push(makeGroup(c, hub.id, "highlights", CANVAS_COPY.groupHighlights, "highlight", 1, items));
     }
-  }
-  if (g.notes !== "hidden" && c.preset.files.noteNodes.term) {
-    const note = c.file("note", "note", 1, term.rep.notePath, false, `term:${term.rep.id}`);
-    root.children.push(makeGroup(c, hub.id, "notes", CANVAS_COPY.groupNotes, "note", 1, [note]));
   }
   if (c.preset.files.backlinkToParent && s.emit.overview) {
     c.up.push(c.file("up", "note", 0, OVERVIEW_PATHS[s.root], false, "overview"));

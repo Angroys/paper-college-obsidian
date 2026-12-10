@@ -1,11 +1,9 @@
 import type { FigureImageResult } from "./api";
 import { PLUGIN_COPY } from "./copy";
 import {
-  GLOSSARY_DIR,
   joinVaultPath,
   normalizeFolderName,
   PAPERS_DIR,
-  PROJECTS_DIR,
   type VaultWriter,
 } from "./sync-apply";
 import type {
@@ -17,13 +15,22 @@ import type {
 import { sanitizeFilename, shortTitle } from "./vault-notes";
 
 /**
- * Figure images: `<syncFolder>/<Short title>/p<page>-<label or n>.png`.
+ * Figure images: `<syncFolder>/Papers/images/<Short title>/p<page>-<label or n>.png`.
+ * The sync folder's top level holds only Papers/, Projects/ and Glossary/.
  *
  * Naming is a pure function of the payload (never of vault state), walked in
  * id order, so the same payload always yields the same paths. Writes are
  * limited to `.png` files the plugin itself recorded in its manifest; a file
  * the user put at a target path is left alone.
+ *
+ * Older versions wrote `<syncFolder>/<Short title>/…`. Those images keep their
+ * `updated_at` in the manifest, so the next sync moves them through the
+ * rename path below, and the emptied Short-title folders (recorded in
+ * `state.folders`) are removed.
  */
+
+/** Subfolder of `Papers/` that holds one Short-title folder per paper. */
+export const FIGURES_DIR = "images";
 
 /** Binary-capable vault, used only for figure PNGs. */
 export interface FigureVault extends VaultWriter {
@@ -52,10 +59,6 @@ export type FigureSyncResult = {
   failed: string[];
 };
 
-// The sync folder already holds these; a paper titled "Papers …" must not
-// pour its images into the notes folder.
-const RESERVED_FOLDERS = [GLOSSARY_DIR, PAPERS_DIR, PROJECTS_DIR];
-
 // Obsidian wikilinks cannot contain these, and every image is embedded as
 // `![[path]]`.
 const LINK_UNSAFE = /[#^[\]|]/g;
@@ -83,10 +86,11 @@ function reserve(base: string, used: Set<string>): string {
 /**
  * Short-title folder per paper id. Every paper takes part (not only those
  * with figures), walked in id order, so adding a figure to one paper never
- * renames another paper's folder.
+ * renames another paper's folder. `Papers/images/` holds nothing else, so no
+ * name is reserved: a paper titled "images" or "Papers" gets that folder.
  */
 export function figureFolderNames(papers: SyncPaper[]): Map<string, string> {
-  const used = new Set(RESERVED_FOLDERS.map((name) => name.toLowerCase()));
+  const used = new Set<string>();
   const result = new Map<string, string>();
   for (const paper of [...papers].sort(byId)) {
     if (result.has(paper.id)) {
@@ -151,7 +155,13 @@ export function planFigurePlacements(
     );
     placed.push({
       figure,
-      path: joinVaultPath(folder, shortFolder, `${basename}.png`),
+      path: joinVaultPath(
+        folder,
+        PAPERS_DIR,
+        FIGURES_DIR,
+        shortFolder,
+        `${basename}.png`,
+      ),
     });
   }
   return placed;
@@ -180,7 +190,8 @@ function sortedManifest(manifest: FigureManifest): FigureManifest {
  * - Any other failure keeps the previous image and manifest entry, and the
  *   sync carries on with the next figure (auth failure stops downloading).
  * - Files in the previous manifest that no figure owns any more are
- *   removed, then empty Short-title folders the plugin created.
+ *   removed, then empty folders the plugin created (Short-title folders,
+ *   `Papers/images/`, and old top-level Short-title folders).
  */
 export async function syncFigures(
   vault: FigureVault,
@@ -211,6 +222,8 @@ export async function syncFigures(
   const ownedBefore = new Set(Object.values(prev).map((entry) => entry.path));
   const targeted = new Set(placements.map((p) => p.path));
   const folders = new Set(previous.folders ?? []);
+  // Papers/ belongs to the notes; never track it for removal.
+  const papersFolder = joinVaultPath(folder, PAPERS_DIR);
   const next: FigureManifest = {};
   let stopDownloads = false;
 
@@ -225,7 +238,11 @@ export async function syncFigures(
       }
       if (!(await vault.isFolder(cursor))) {
         await vault.createFolder(cursor);
-        if (cursor !== folder && cursor.startsWith(`${folder}/`)) {
+        if (
+          cursor !== folder &&
+          cursor !== papersFolder &&
+          cursor.startsWith(`${folder}/`)
+        ) {
           folders.add(cursor);
         }
       }
