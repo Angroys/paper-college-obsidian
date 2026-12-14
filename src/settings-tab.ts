@@ -75,7 +75,7 @@ export class PaperSettingTab extends PluginSettingTab {
         .setName(PLUGIN_COPY.connectionCodeLabel)
         .setDesc(PLUGIN_COPY.connectionCodeHelp)
         .addText((text) => {
-          text.setPlaceholder("48219307");
+          text.setPlaceholder("4821 9307 1150");
           text.inputEl.setAttribute("inputmode", "numeric");
           text.inputEl.setAttribute("pattern", "[0-9]*");
           text.onChange((value) => {

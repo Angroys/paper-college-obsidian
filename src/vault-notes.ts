@@ -1,5 +1,12 @@
 import { figureHeading, figureOpenPageLink, PLUGIN_COPY } from "./copy";
-import type { PlacedFigure, SyncGlossaryTerm, SyncPaper } from "./types";
+import { sourceSentence } from "./source-sentence";
+import type { CanvasSyncHighlight } from "./canvas/types";
+import type {
+  PlacedFigure,
+  SyncAbbreviation,
+  SyncGlossaryTerm,
+  SyncPaper,
+} from "./types";
 import { DEFAULT_BASE_URL, openPdfProtocolUrl, readerPageUrl } from "./urls";
 
 // eslint-disable-next-line no-control-regex -- Windows rejects control characters in filenames, and paper titles reach us straight from PDF metadata.
@@ -81,7 +88,61 @@ function frontmatterBlock(fields: Record<string, string>): string {
   return `---\n${lines.join("\n")}\n---\n`;
 }
 
-export function glossaryNoteMarkdown(term: SyncGlossaryTerm): string {
+/**
+ * Backslash-escapes the characters that would turn quoted paper text into
+ * Markdown or Obsidian syntax (emphasis, links, embeds, tags, HTML).
+ */
+export function escapeMarkdownInline(text: string): string {
+  return text.replace(/[\\`*_[\]<>#|~=$^]/g, (ch) => `\\${ch}`);
+}
+
+/**
+ * What a glossary note knows about where its term came from: the term's
+ * first highlight (for the source sentence) and the paper title. Either can
+ * be missing; the "## Source" section shows whatever is there.
+ */
+export type GlossaryNoteSource = {
+  highlight?: CanvasSyncHighlight | null;
+  paperTitle?: string | null;
+};
+
+/**
+ * "## Source": the sentence the term was highlighted in, as a quote with the
+ * term in bold, then the paper it came from. Each glossary note is one
+ * (term, paper) pair, so the same word saved from two papers gets two notes,
+ * each with its own sentence and title. Empty string when there is nothing
+ * to show, so notes for terms without stored context are unchanged.
+ */
+export function glossarySourceMarkdown(source: GlossaryNoteSource | undefined): string {
+  const highlight = source?.highlight;
+  const sentence = highlight
+    ? sourceSentence(highlight.context_before, highlight.selected_text, highlight.context_after)
+    : null;
+  const title = source?.paperTitle?.replace(/\s+/g, " ").trim();
+  if (!sentence && !title) {
+    return "";
+  }
+  const parts: string[] = [];
+  if (sentence) {
+    parts.push(
+      "> " +
+        (sentence.clippedStart ? "…" : "") +
+        escapeMarkdownInline(sentence.before) +
+        `**${escapeMarkdownInline(sentence.term)}**` +
+        escapeMarkdownInline(sentence.after) +
+        (sentence.clippedEnd ? "…" : ""),
+    );
+  }
+  if (title) {
+    parts.push(`${PLUGIN_COPY.noteGlossaryFrom} *${escapeMarkdownInline(title)}*`);
+  }
+  return `## ${PLUGIN_COPY.noteGlossarySource}\n\n${parts.join("\n\n")}\n\n`;
+}
+
+export function glossaryNoteMarkdown(
+  term: SyncGlossaryTerm,
+  source?: GlossaryNoteSource,
+): string {
   const tags = Array.isArray(term.tags) ? term.tags : [];
   const rating =
     typeof term.rating === "number" && Number.isFinite(term.rating)
@@ -103,6 +164,7 @@ export function glossaryNoteMarkdown(term: SyncGlossaryTerm): string {
     }) +
     `\n# ${heading}\n\n` +
     (explanation ? `${explanation}\n\n` : "") +
+    glossarySourceMarkdown(source) +
     `[${open}](${protocol})\n`
   );
 }
@@ -132,8 +194,36 @@ export function paperStubMarkdown(
     `\n# ${title}\n\n` +
     `[${open}](${protocol})\n` +
     links +
+    abbreviationsSectionMarkdown(paper.id, paper.abbreviations ?? [], baseUrl) +
     figuresSectionMarkdown(paper.id, figures, baseUrl)
   );
+}
+
+function tableCell(value: string): string {
+  return value.replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();
+}
+
+/**
+ * "## Abbreviations": the paper's abbreviation key as a table (abbreviation,
+ * full form, first page linked to the reader), in the server's alphabetical
+ * order. Empty string when the key is empty or not built yet.
+ */
+export function abbreviationsSectionMarkdown(
+  paperId: string,
+  abbreviations: readonly SyncAbbreviation[],
+  baseUrl: string = DEFAULT_BASE_URL,
+): string {
+  if (abbreviations.length === 0) {
+    return "";
+  }
+  const header =
+    `| ${PLUGIN_COPY.noteAbbreviationColumn} | ${PLUGIN_COPY.noteAbbreviationFullColumn} | ${PLUGIN_COPY.noteAbbreviationPageColumn} |\n` +
+    "| --- | --- | --- |";
+  const rows = abbreviations.map(
+    (a) =>
+      `| ${tableCell(a.abbr)} | ${tableCell(a.full)} | [p. ${a.page}](${readerPageUrl(baseUrl, paperId, a.page)}) |`,
+  );
+  return `\n## ${PLUGIN_COPY.noteAbbreviationsHeading}\n\n${header}\n${rows.join("\n")}\n`;
 }
 
 function compareFigures(a: PlacedFigure, b: PlacedFigure): number {

@@ -6,7 +6,7 @@ import {
   TFile,
   TFolder,
 } from "obsidian";
-import { fetchFigureImage, fetchSyncPayload } from "./api";
+import { fetchFigureImage, fetchSyncPayload, revokeThisDevice } from "./api";
 import {
   CanvasCssInjector,
   isGeneratedCanvasFile,
@@ -33,7 +33,6 @@ import { ConfirmModal } from "./modals";
 import { ObsidianVaultWriter } from "./obsidian-vault";
 import { exchangeErrorMessage, exchangePairingCode } from "./pairing";
 import { PaperPdfView } from "./pdf-view";
-import { releasePdfWorker } from "./pdf-worker";
 import { EmptyPaperPickerModal, PaperPickerModal } from "./picker";
 import { obsidianFetch } from "./request";
 import { PaperSettingTab } from "./settings-tab";
@@ -85,7 +84,6 @@ export default class PaperPlugin extends Plugin {
         openConnect: () => this.openConnect(),
       });
     });
-    this.register(() => releasePdfWorker());
 
     this.registerObsidianProtocolHandler(PDF_PROTOCOL_ACTION, (params) => {
       const paperId = typeof params.paperId === "string" ? params.paperId : "";
@@ -238,13 +236,37 @@ export default class PaperPlugin extends Plugin {
       body: PLUGIN_COPY.disconnectBody,
       confirm: PLUGIN_COPY.disconnectConfirm,
       onConfirm: async () => {
-        this.settings.token = "";
-        this.settings.deviceId = "";
-        this.settings.accountLabel = "";
-        await this.saveSettings();
+        if (!(await this.revokeAndForgetDevice())) {
+          return;
+        }
+        new Notice(PLUGIN_COPY.disconnectDone);
         this.refreshStatusBar();
       },
     }).open();
+  }
+
+  /**
+   * Revokes the device token on paper.college, then clears it locally. If the
+   * server can't be reached the token stays valid there, so the local copy is
+   * kept too and the user is told: clearing it would look like a disconnect
+   * while every copy of data.json (Sync, backups, git) still worked.
+   */
+  private async revokeAndForgetDevice(): Promise<boolean> {
+    const revoked = await revokeThisDevice(
+      obsidianFetch,
+      this.settings.baseUrl,
+      this.settings.token,
+      this.settings.deviceId,
+    );
+    if (!revoked.ok) {
+      new Notice(PLUGIN_COPY.disconnectFailed);
+      return false;
+    }
+    this.settings.token = "";
+    this.settings.deviceId = "";
+    this.settings.accountLabel = "";
+    await this.saveSettings();
+    return true;
   }
 
   confirmReplaceConnection(): void {
@@ -253,10 +275,10 @@ export default class PaperPlugin extends Plugin {
       body: PLUGIN_COPY.connectionReplaceBody,
       confirm: PLUGIN_COPY.connectionReplaceConfirm,
       onConfirm: async () => {
-        this.settings.token = "";
-        this.settings.deviceId = "";
-        this.settings.accountLabel = "";
-        await this.saveSettings();
+        if (!(await this.revokeAndForgetDevice())) {
+          return;
+        }
+        this.refreshStatusBar();
         this.startConnect();
       },
     }).open();

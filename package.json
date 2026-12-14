@@ -1,6 +1,6 @@
 {
   "name": "paper-college-obsidian",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Obsidian plugin for paper.college — one-way glossary/mindmap sync and in-memory PDF view.",
   "private": true,
   "license": "MIT",
@@ -26,7 +26,6 @@
     "eslint": "^9.39.5",
     "eslint-plugin-obsidianmd": "^0.4.1",
     "obsidian": "^1.8.7",
-    "pdfjs-dist": "^4.10.38",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.67.0"
   }

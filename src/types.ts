@@ -5,11 +5,21 @@ import type {
 } from "./canvas/types";
 import { defaultPresetStore, type PresetStore } from "./canvas/store";
 
+/** One row of a paper's abbreviation key (ANG-70). */
+export type SyncAbbreviation = {
+  abbr: string;
+  full: string;
+  /** 1-based page of the abbreviation's first appearance. */
+  page: number;
+};
+
 export type SyncPaper = {
   id: string;
   title: string;
   /** Cite-add provenance, when the server sends it. */
   added_from_paper_id?: string | null;
+  /** Abbreviation key, once the server has built it for this paper. */
+  abbreviations?: SyncAbbreviation[];
 };
 
 export type SyncGlossaryTerm = {
@@ -182,7 +192,7 @@ export type ExchangeSuccess = {
 
 export type ExchangeFailure = {
   ok: false;
-  kind: "invalid_code" | "expired_code" | "offline" | "unknown";
+  kind: "invalid_code" | "expired_code" | "rate_limited" | "offline" | "unknown";
   status: number | null;
 };
 

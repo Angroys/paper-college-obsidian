@@ -52,6 +52,10 @@ export function figureImageApiUrl(baseUrl: string, figureId: string): string {
   return `${normalizeBaseUrl(baseUrl)}/api/obsidian/figures/${encodeURIComponent(figureId)}`;
 }
 
+export function deviceApiUrl(baseUrl: string, deviceId: string): string {
+  return `${normalizeBaseUrl(baseUrl)}/api/obsidian/devices/${encodeURIComponent(deviceId)}`;
+}
+
 export function pairingExchangeUrl(baseUrl: string): string {
   return `${normalizeBaseUrl(baseUrl)}/api/obsidian/pairing/exchange`;
 }

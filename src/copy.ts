@@ -95,6 +95,8 @@ export const PLUGIN_COPY = {
     "That code did not work. Create a new code in Paper Settings.",
   connectExpiredCode:
     "That code expired. Create a new one in Paper Settings.",
+  connectRateLimited:
+    "Too many tries. Wait 15 minutes, then create a new code in Paper Settings.",
   connectOfferSync:
     "Connected. Sync your glossary and mindmap when you are ready.",
   connectExchanging: "Connecting…",
@@ -103,17 +105,26 @@ export const PLUGIN_COPY = {
   disconnectBody:
     "This vault will stop getting updates. Glossary notes, paper notes, and the mindmap already in the vault stay where they are.",
   disconnectConfirm: "Disconnect",
+  disconnectFailed:
+    "Couldn't reach Paper, so this vault is still connected. Try again, or disconnect it in Paper Settings.",
+  disconnectDone: "Disconnected. This vault's access to Paper is revoked.",
 
   noteFolderEmpty:
     "No glossary terms yet. Highlight terms in your papers on Paper, then sync.",
   notePaperOpenPdf: "Open PDF",
   noteGlossaryOpenPdf: "Open paper PDF",
+  noteGlossarySource: "Source",
+  noteGlossaryFrom: "From",
 
   failedPartGlossary: "glossary notes",
   failedPartMindmap: "mindmap",
   failedPartFigures: "figure images",
 
   noteFiguresHeading: "Figures",
+  noteAbbreviationsHeading: "Abbreviations",
+  noteAbbreviationColumn: "Abbreviation",
+  noteAbbreviationFullColumn: "Full form",
+  noteAbbreviationPageColumn: "First page",
   noteFigureCaption: "Caption",
   noteFigureNote: "Note",
 

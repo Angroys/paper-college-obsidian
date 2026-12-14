@@ -18,10 +18,12 @@ The plugin is not usable offline and makes network requests to the site configur
 
 | When | Request | What is sent | Why |
 | --- | --- | --- | --- |
-| You submit a pairing code | `POST /api/obsidian/pairing/exchange` | The 8-digit pairing code and the name of the current vault | Trades the short-lived code for a device token so the vault can authenticate later |
+| You submit a pairing code | `POST /api/obsidian/pairing/exchange` | The 12-digit pairing code and the name of the current vault | Trades the short-lived code for a device token so the vault can authenticate later |
 | You run a sync | `GET /api/obsidian/sync` | The device token, as an `Authorization: Bearer` header | Downloads your glossary terms, paper titles, and mindmap |
+| During a sync, for each figure you saved | `GET /api/obsidian/figures/<figureId>` | The device token and the figure's id | Downloads the figure image so paper notes can show it |
 | You open a paper | `GET /api/papers/<paperId>/file` | The device token and the paper's id | Asks for a short-lived signed download URL for that PDF |
 | Immediately after the above | `GET <signed storage URL>` | Nothing beyond the signed URL itself | Downloads the PDF bytes into memory so they can be drawn on screen |
+| You choose Disconnect or Replace connection | `DELETE /api/obsidian/devices/<deviceId>` | The device token | Revokes this vault's token on paper.college |
 
 Nothing else is contacted. The plugin does not talk to any third-party service, ad network, or update server.
 
@@ -49,15 +51,19 @@ This is the only storage Obsidian offers plugins; there is no encrypted secret s
 
 If you don't want that, either don't pair vaults you sync to places you don't control, or revoke the token when you're done with a device.
 
-### Revoking access, and a limitation you should know about
+The token expires 90 days after it was last used. Every sync or PDF open pushes that date forward, so a vault you use keeps working. A token sitting in an old backup stops working on its own.
 
-To fully revoke a device, go to **Settings** on paper.college, find the vault in the device list, and choose **Disconnect**. That revokes the token server-side, and it stops working everywhere.
+### Revoking access
 
-The plugin's own **Disconnect** button and the `Disconnect` command do **not** do this. They only clear the token and account details from this vault's local settings. The token stays valid on the server, so any copy of `data.json` made beforehand still works. This is a known bug, a fix is tracked, and it has not shipped yet. Until it does, treat the in-app Disconnect as "stop using this vault", and use the paper.college settings page whenever you actually need the token dead.
+The plugin's **Disconnect** button and the `Disconnect` command revoke the token on paper.college first, then clear it from this vault. **Replace connection** does the same before it starts a new pairing. After that, every copy of `data.json` is useless.
+
+If paper.college can't be reached, the plugin says so and leaves the vault connected, because clearing the local copy would not stop the copies elsewhere. Try again when you're online.
+
+You can also revoke any vault from **Settings** on paper.college, even if that vault is offline or gone.
 
 ### Desktop only
 
-The manifest sets `isDesktopOnly: true`. The plugin is not tested on Obsidian mobile and is not supported there.
+The manifest sets `isDesktopOnly: true`. The plugin uses no Node.js or Electron APIs and renders PDFs with the copy of PDF.js that Obsidian itself ships, so nothing in the code should stop it on mobile. It has not been tested on Obsidian for iOS or Android yet, so it is not offered there.
 
 ## Installation
 
@@ -84,7 +90,7 @@ Pairing links one vault to one paper.college account.
 
 1. Enable the plugin. Open its settings tab, or use the **Connect** notice shown on first run.
 2. Choose **Connect**. Your browser opens `https://paper.college/settings#obsidian`. If it doesn't open, the settings tab shows the link with a **Copy** button.
-3. On that page, generate a pairing code. It's 8 digits and expires shortly.
+3. On that page, generate a pairing code. It's 12 digits and expires after five minutes.
 4. Type the code into the **Pairing code** field in Obsidian and choose **Connect**.
 5. Once it says you're connected, choose **Sync now**.
 
@@ -111,7 +117,7 @@ All of these appear in the command palette under "Paper College".
 | Sync glossary and mindmap | Downloads your glossary, paper notes, and mindmap |
 | Open paper PDF… | Lists papers from the last sync and opens the one you pick |
 | Open Paper folder | Opens `Mindmap.canvas` in the configured folder |
-| Disconnect | Clears this vault's stored token, after a confirmation |
+| Disconnect | Revokes this vault's token on paper.college and clears it locally, after a confirmation |
 
 There is also a ribbon icon that syncs, and a status bar item showing when the last sync happened. Selecting the status bar item opens the plugin's settings.
 
@@ -119,7 +125,7 @@ Inside a synced note or the mindmap Canvas, selecting a paper link opens that pa
 
 ## Reading papers
 
-Papers open in a Paper PDF tab. The plugin fetches a short-lived signed URL, downloads the PDF into memory, and draws the pages. The bytes are discarded when the tab closes.
+Papers open in a Paper PDF tab. The plugin fetches a short-lived signed URL, downloads the PDF into memory, and draws the pages with the PDF.js library built into Obsidian. The bytes are discarded when the tab closes.
 
 There is deliberately no Save, Download, or Add-to-vault control: the PDF is never written to your vault or your filesystem. If you want the file itself, use **Open in Paper** in the tab toolbar to open the paper on paper.college.
 
@@ -171,4 +177,4 @@ Please do not paste the contents of `data.json` into an issue. It contains your 
 
 MIT. See [LICENSE](LICENSE).
 
-This plugin bundles [PDF.js](https://mozilla.github.io/pdf.js/) (Apache License 2.0) to render papers.
+The plugin does not bundle third-party code. PDFs are rendered with the [PDF.js](https://mozilla.github.io/pdf.js/) copy that Obsidian ships, loaded through Obsidian's `loadPdfJs()` API.

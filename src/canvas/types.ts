@@ -63,6 +63,9 @@ export interface CanvasSyncHighlight {
   selected_text: string;
   page_number?: number | null;
   created_at?: string | null;
+  /** Stored reader context around the selection (glossary source sentence). */
+  context_before?: string | null;
+  context_after?: string | null;
 }
 
 // --- JSON Canvas 1.0 (output) ---------------------------------------------------

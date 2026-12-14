@@ -2,9 +2,12 @@ import { PLUGIN_COPY } from "./copy";
 import type { ExchangeFailure, ExchangeResult } from "./types";
 import { bearerHeaders, pairingExchangeUrl } from "./urls";
 
+/** Pairing codes are 12 digits, shown on paper.college as 4821 9307 1150. */
+export const PAIRING_CODE_LENGTH = 12;
+
 export function normalizePairingCode(raw: string): string | null {
-  const digits = raw.replace(/\s+/g, "");
-  if (!/^\d{8}$/.test(digits)) {
+  const digits = raw.replace(/[\s-]+/g, "");
+  if (digits.length !== PAIRING_CODE_LENGTH || !/^\d+$/.test(digits)) {
     return null;
   }
   return digits;
@@ -24,6 +27,9 @@ export function mapExchangeError(
   if (status === 410 || code === "expired_code") {
     return "expired_code";
   }
+  if (status === 429 || code === "too_many_attempts") {
+    return "rate_limited";
+  }
   if (status === 0) {
     return "offline";
   }
@@ -36,6 +42,9 @@ export function exchangeErrorMessage(kind: ExchangeFailure["kind"]): string {
   }
   if (kind === "expired_code") {
     return PLUGIN_COPY.connectExpiredCode;
+  }
+  if (kind === "rate_limited") {
+    return PLUGIN_COPY.connectRateLimited;
   }
   return PLUGIN_COPY.offline;
 }

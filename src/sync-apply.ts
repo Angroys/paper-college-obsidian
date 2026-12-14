@@ -2,6 +2,7 @@ import { findPdfHazards, isAllowedVaultPath, isJsonCanvas } from "./payload-guar
 import {
   emptyIndexMarkdown,
   glossaryNoteMarkdown,
+  type GlossaryNoteSource,
   hasPaperSyncMarker,
   joinVaultPath,
   paperStubMarkdown,
@@ -147,10 +148,17 @@ export function buildApplyPlan(
   const usedTermNames = new Set<string>();
   const usedPaperNames = new Set<string>();
   const termPaths = new Map<string, { term: string; path: string }>();
+  const highlightsById = new Map(
+    (Array.isArray(payload.highlights) ? payload.highlights : []).map((h) => [h.id, h]),
+  );
+  const paperTitles = new Map(papers.map((p) => [p.id, p.title]));
 
   if (!glossaryAborted) {
     for (const term of terms) {
-      const write = planGlossaryWrite(folder, term, usedTermNames);
+      const write = planGlossaryWrite(folder, term, usedTermNames, {
+        highlight: term.highlight_id ? highlightsById.get(term.highlight_id) : null,
+        paperTitle: paperTitles.get(term.paper_id) ?? null,
+      });
       if (write) {
         writes.push(write);
         termPaths.set(term.id, {
@@ -245,6 +253,7 @@ function planGlossaryWrite(
   folder: string,
   term: SyncGlossaryTerm,
   used: Set<string>,
+  source: GlossaryNoteSource,
 ): PlannedWrite | null {
   const basename = uniqueBasename(term.term, term.id, used);
   const relativePath = joinVaultPath(folder, GLOSSARY_DIR, `${basename}.md`);
@@ -253,7 +262,7 @@ function planGlossaryWrite(
   }
   return {
     relativePath,
-    content: glossaryNoteMarkdown(term),
+    content: glossaryNoteMarkdown(term, source),
     kind: "glossary",
   };
 }

@@ -1,4 +1,4 @@
-import { ItemView, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { ItemView, loadPdfJs, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import {
   fetchSignedUrl,
   signedUrlExpired,
@@ -6,7 +6,6 @@ import {
 } from "./api";
 import { pdfPageLabel, pdfTabTitle, PLUGIN_COPY } from "./copy";
 import { PDF_TOOLBAR_CONTROLS } from "./pdf-view-policy";
-import { pdfWorkerPort } from "./pdf-worker";
 import { obsidianFetch } from "./request";
 import { libraryUrl, PDF_VIEW_TYPE } from "./urls";
 
@@ -35,13 +34,19 @@ type PdfDocument = {
 type PdfPage = {
   getViewport: (opts: { scale: number }) => { width: number; height: number };
   render: (opts: {
+    canvas: HTMLCanvasElement;
     canvasContext: CanvasRenderingContext2D;
     viewport: { width: number; height: number };
   }) => { promise: Promise<void> };
 };
 
+/**
+ * The slice of pdf.js this view uses. It is the copy Obsidian ships for its
+ * own PDF viewer, reached through the public `loadPdfJs()` API, so the plugin
+ * bundles neither pdf.js nor its worker. These calls have been stable across
+ * pdf.js 2.x to 5.x.
+ */
 type PdfjsLib = {
-  GlobalWorkerOptions: { workerPort: Worker | null };
   getDocument: (opts: { data: ArrayBuffer }) => { promise: Promise<PdfDocument> };
 };
 
@@ -447,7 +452,8 @@ export class PaperPdfView extends ItemView {
           failedPages += 1;
           continue;
         }
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        // pdf.js 5 prefers `canvas`; older versions read `canvasContext`.
+        await page.render({ canvas, canvasContext: ctx, viewport }).promise;
         pagesRoot.appendChild(canvas);
       } catch {
         failedPages += 1;
@@ -474,12 +480,8 @@ export class PaperPdfView extends ItemView {
 let pdfjsModule: PdfjsLib | null = null;
 
 async function loadPdfjs(): Promise<PdfjsLib> {
-  if (pdfjsModule) {
-    pdfjsModule.GlobalWorkerOptions.workerPort = pdfWorkerPort();
-    return pdfjsModule;
+  if (!pdfjsModule) {
+    pdfjsModule = (await loadPdfJs()) as PdfjsLib;
   }
-  const mod = (await import("pdfjs-dist")) as unknown as PdfjsLib;
-  mod.GlobalWorkerOptions.workerPort = pdfWorkerPort();
-  pdfjsModule = mod;
-  return mod;
+  return pdfjsModule;
 }

@@ -1,6 +1,13 @@
-import type { SignedUrlResponse, SyncFigureHighlight, SyncPayload } from "./types";
+import type {
+  SignedUrlResponse,
+  SyncAbbreviation,
+  SyncFigureHighlight,
+  SyncPaper,
+  SyncPayload,
+} from "./types";
 import {
   bearerHeaders,
+  deviceApiUrl,
   figureImageApiUrl,
   signedFileApiUrl,
   syncApiUrl,
@@ -17,6 +24,44 @@ export type SignedUrlFetchResult =
 export type FigureImageResult =
   | { ok: true; data: ArrayBuffer }
   | { ok: false; status: number; kind: "auth" | "missing" | "offline" | "server" | "unknown" };
+
+export type RevokeResult =
+  | { ok: true }
+  | { ok: false; status: number; kind: "offline" | "server" | "unknown" };
+
+/**
+ * Revokes this vault's device token on the server (plugin Disconnect).
+ * 200 means revoked now. 401 and 404 mean the server already refuses the
+ * token (revoked in web Settings, expired, or unknown), so the vault is
+ * disconnected either way. Anything else leaves the token live, and the
+ * caller must not pretend otherwise.
+ */
+export async function revokeThisDevice(
+  fetchFn: typeof fetch,
+  baseUrl: string,
+  token: string,
+  deviceId: string,
+): Promise<RevokeResult> {
+  if (!token || !deviceId) {
+    return { ok: true };
+  }
+  let response: Response;
+  try {
+    response = await fetchFn(deviceApiUrl(baseUrl, deviceId), {
+      method: "DELETE",
+      headers: bearerHeaders(token),
+    });
+  } catch {
+    return { ok: false, status: 0, kind: "offline" };
+  }
+  if (response.ok || response.status === 401 || response.status === 404) {
+    return { ok: true };
+  }
+  if (response.status >= 500) {
+    return { ok: false, status: response.status, kind: "server" };
+  }
+  return { ok: false, status: response.status, kind: "unknown" };
+}
 
 export async function fetchSyncPayload(
   fetchFn: typeof fetch,
@@ -68,11 +113,17 @@ export function normalizeSyncPayload(json: unknown): SyncPayload {
   const papers = Array.isArray(record.papers)
     ? record.papers
         .filter((p): p is Record<string, unknown> => Boolean(p) && typeof p === "object")
-        .map((p) => ({
-          id: idOf(p.id),
-          title: typeof p.title === "string" ? p.title : "",
-          added_from_paper_id: idOf(p.added_from_paper_id) || null,
-        }))
+        .map((p) => {
+          const paper: SyncPaper = {
+            id: idOf(p.id),
+            title: typeof p.title === "string" ? p.title : "",
+            added_from_paper_id: idOf(p.added_from_paper_id) || null,
+          };
+          if (Array.isArray(p.abbreviations)) {
+            paper.abbreviations = normalizeAbbreviations(p.abbreviations);
+          }
+          return paper;
+        })
         .filter((p) => p.id.length > 0)
     : [];
   const glossary_terms = Array.isArray(record.glossary_terms)
@@ -114,6 +165,8 @@ export function normalizeSyncPayload(json: unknown): SyncPayload {
       selected_text: typeof h.selected_text === "string" ? h.selected_text : "",
       page_number: typeof h.page_number === "number" ? h.page_number : null,
       created_at: typeof h.created_at === "string" ? h.created_at : null,
+      context_before: typeof h.context_before === "string" ? h.context_before : null,
+      context_after: typeof h.context_after === "string" ? h.context_after : null,
     }))
     .filter((h) => h.id.length > 0 && h.paper_id.length > 0);
 
@@ -126,6 +179,22 @@ export function normalizeSyncPayload(json: unknown): SyncPayload {
     normalized.figure_highlights = normalizeFigures(record.figure_highlights);
   }
   return normalized;
+}
+
+function normalizeAbbreviations(raw: unknown[]): SyncAbbreviation[] {
+  return raw
+    .filter((a): a is Record<string, unknown> => Boolean(a) && typeof a === "object")
+    .filter(
+      (a) =>
+        typeof a.abbr === "string" &&
+        a.abbr.trim().length > 0 &&
+        typeof a.full === "string" &&
+        a.full.trim().length > 0 &&
+        typeof a.page === "number" &&
+        Number.isInteger(a.page) &&
+        a.page >= 1,
+    )
+    .map((a) => ({ abbr: a.abbr as string, full: a.full as string, page: a.page as number }));
 }
 
 function nullableString(value: unknown): string | null {
