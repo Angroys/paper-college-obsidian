@@ -7327,6 +7327,9 @@ var PcanvasView = class extends import_obsidian6.TextFileView {
   getIcon() {
     return "paper-canvas";
   }
+  canAcceptExtension(extension) {
+    return extension === "pcanvas";
+  }
   getDisplayText() {
     const name = this.file ? baseName(this.file.path) : null;
     return pcanvasTabTitle(name);

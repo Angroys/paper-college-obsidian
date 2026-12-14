@@ -1,6 +1,6 @@
 {
   "name": "paper-college-obsidian",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Obsidian plugin for paper.college — glossary, research canvas, and papers in your vault with an in-app reader.",
   "private": true,
   "license": "MIT",

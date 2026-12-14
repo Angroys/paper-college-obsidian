@@ -126,6 +126,10 @@ export class PcanvasView extends TextFileView {
     return "paper-canvas";
   }
 
+  canAcceptExtension(extension: string): boolean {
+    return extension === "pcanvas";
+  }
+
   getDisplayText(): string {
     const name = this.file ? baseName(this.file.path) : null;
     return pcanvasTabTitle(name);
