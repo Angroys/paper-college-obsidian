@@ -70,6 +70,11 @@ export function kindSelector(kind: string): string {
   );
 }
 
+/** Selector for a `.pcanvas-view` card of `kind` inside the scoped view root. */
+function pcanvasKindSelector(kind: string): string {
+  return `.${CANVAS_SCOPE_CLASS}.pcanvas-view .pcanvas-node[${KIND_MARKER_ATTR}="${kind}"]`;
+}
+
 /**
  * Default CSS every preset starts from: plugin-owned `--paper-canvas-*`
  * variables for light and dark, a per-kind border and tint, and the marker
@@ -79,7 +84,7 @@ export function baseCanvasCss(): string {
   const scope = `.${CANVAS_SCOPE_CLASS}`;
   const rules = KINDS.map(
     (k) =>
-      `${kindSelector(k)} {\n` +
+      `${kindSelector(k)},\n${pcanvasKindSelector(k)} {\n` +
       `  --paper-canvas-kind-color: var(--paper-canvas-${k});\n` +
       `}`,
   ).join("\n");
@@ -217,13 +222,13 @@ const PRESETS: CanvasPreset[] = [
   define("library-radial", {
     layout: { algorithm: "radial", siblingGap: 56, levelGap: 140 },
     connections: { arrow: "none", sides: "nearest" },
-    css: css(`${S} .canvas-node-container {\n  border-width: 2px;\n}`),
+    css: css(`${S} .canvas-node-container,\n${S}.pcanvas-view .pcanvas-node {\n  border-width: 2px;\n}`),
   }),
   define("library-columns", {
     structure: { depth: 2, emit: { overview: true, project: false, paper: true, term: false }, unassigned: "bucket" },
     layout: { algorithm: "columns", siblingGap: 40, levelGap: 64 },
     connections: { arrow: "none" },
-    css: css(`${kindSelector("project")} .canvas-node-container {\n  border-width: 3px;\n}`),
+    css: css(`${kindSelector("project")} .canvas-node-container,\n${pcanvasKindSelector("project")} {\n  border-width: 3px;\n}`),
   }),
   define("project-tree", {
     structure: { root: "project", depth: 2, emit: { overview: true, project: true, paper: false, term: false }, unassigned: "bucket" },
@@ -282,7 +287,7 @@ const PRESETS: CanvasPreset[] = [
       kindColors: { hub: "#b45309", paper: "#78716c", highlight: "#d97706", term: "#2563eb" },
       termText: "term",
     },
-    css: css(`.theme-light ${S} {\n  --paper-canvas-hub: #b45309;\n  --paper-canvas-tint: 12%;\n}\n.theme-dark ${S} {\n  --paper-canvas-hub: #f59e0b;\n}\n${kindSelector("highlight")} .canvas-node-content {\n  font-family: var(--font-text-theme, serif);\n  font-style: italic;\n}`),
+    css: css(`.theme-light ${S} {\n  --paper-canvas-hub: #b45309;\n  --paper-canvas-tint: 12%;\n}\n.theme-dark ${S} {\n  --paper-canvas-hub: #f59e0b;\n}\n${kindSelector("highlight")} .canvas-node-content,\n${pcanvasKindSelector("highlight")} .pcanvas-node-body {\n  font-family: var(--font-text-theme, serif);\n  font-style: italic;\n}`),
   }),
   define("glossary-atlas", {
     structure: { root: "term", depth: 3, emit: { overview: true, project: false, paper: true, term: true }, unassigned: "root" },
@@ -291,14 +296,14 @@ const PRESETS: CanvasPreset[] = [
     connections: { arrow: "none" },
     look: { termText: "term", kindColors: { hub: "#1d4ed8", term: "#2563eb" } },
     files: { termNode: "text" },
-    css: css(`.theme-light ${S} {\n  --paper-canvas-hub: #1d4ed8;\n}\n.theme-dark ${S} {\n  --paper-canvas-hub: #93c5fd;\n}\n${kindSelector("term")} .canvas-node-container {\n  border-radius: 999px;\n}`),
+    css: css(`.theme-light ${S} {\n  --paper-canvas-hub: #1d4ed8;\n}\n.theme-dark ${S} {\n  --paper-canvas-hub: #93c5fd;\n}\n${kindSelector("term")} .canvas-node-container,\n${pcanvasKindSelector("term")} {\n  border-radius: 999px;\n}`),
   }),
   define("highlight-reel", {
     structure: { root: "paper", depth: 2, emit: { overview: true, project: false, paper: true, term: false }, unassigned: "root" },
     grouping: { terms: "hidden", highlights: "separate", notes: "hidden", maxHighlights: 40 },
     layout: { algorithm: "tree-LR", groupColumns: 4, siblingGap: 40, levelGap: 120, sizes: { highlight: size(260, 300, 96, 220) } },
-    look: { highlightText: "page", kindColors: { hub: "#d97706", highlight: "#f59e0b" } },
-    css: css(`.theme-light ${S} {\n  --paper-canvas-hub: #d97706;\n  --paper-canvas-highlight: #f59e0b;\n}\n.theme-dark ${S} {\n  --paper-canvas-hub: #fbbf24;\n  --paper-canvas-highlight: #fcd34d;\n}`),
+    look: { highlightText: "page", kindColors: { hub: "#d97706", highlight: "#d97706" } },
+    css: css(`.theme-light ${S} {\n  --paper-canvas-hub: #d97706;\n  --paper-canvas-highlight: #d97706;\n}\n.theme-dark ${S} {\n  --paper-canvas-hub: #fbbf24;\n  --paper-canvas-highlight: #fcd34d;\n}`),
   }),
   define("citation-web", {
     structure: { depth: 2, emit: { overview: true, project: true, paper: true, term: false }, unassigned: "bucket" },
@@ -306,7 +311,7 @@ const PRESETS: CanvasPreset[] = [
     layout: { algorithm: "radial", siblingGap: 64, levelGap: 160 },
     connections: { backlinks: true, arrow: "none", sides: "nearest" },
     look: { colorMode: "level", levelColors: ["#4f46e5", "#7c3aed", "#737373", "#2563eb"] },
-    css: css(`${S} .canvas-edges path.canvas-display-path {\n  stroke-opacity: 0.6;\n}`),
+    css: css(`${S} .canvas-edges path.canvas-display-path,\n${S}.pcanvas-view .pcanvas-edge-stroke {\n  stroke-opacity: 0.6;\n}`),
   }),
   define("minimal-outline", {
     structure: { depth: 3 },
@@ -315,7 +320,7 @@ const PRESETS: CanvasPreset[] = [
     connections: { arrow: "none" },
     look: { colorMode: "plain", hubText: "title", termText: "term", highlightText: "text" },
     files: { noteNodes: { paper: false, term: false } },
-    css: css(`${S} .canvas-node-container {\n  border-color: var(--background-modifier-border) !important;\n  background-color: transparent !important;\n  box-shadow: none;\n}`),
+    css: css(`${S} .canvas-node-container {\n  border-color: var(--background-modifier-border) !important;\n  background-color: transparent !important;\n  box-shadow: none;\n}\n${S}.pcanvas-view .pcanvas-node {\n  border-color: var(--paper-border-default);\n  background-color: transparent;\n  box-shadow: none;\n}`),
   }),
   define("study-board", {
     structure: { root: "project", depth: 2, emit: { overview: true, project: true, paper: false, term: false }, unassigned: "bucket" },
@@ -330,7 +335,7 @@ const PRESETS: CanvasPreset[] = [
       sizes: { term: size(300, 380, 120, 360), highlight: size(300, 380, 100, 300), paper: size(260, 320, 96, 200) },
     },
     look: { termText: "definition", kindColors: { term: "#0d9488", hub: "#4338ca" } },
-    css: css(`.theme-light ${S} {\n  --paper-canvas-term: #0d9488;\n}\n.theme-dark ${S} {\n  --paper-canvas-term: #2dd4bf;\n}\n${S} .canvas-node-content {\n  font-size: 1.05em;\n}`),
+    css: css(`.theme-light ${S} {\n  --paper-canvas-term: #0d9488;\n}\n.theme-dark ${S} {\n  --paper-canvas-term: #2dd4bf;\n}\n${S} .canvas-node-content,\n${S}.pcanvas-view .pcanvas-node-inner {\n  font-size: 1.05em;\n}`),
   }),
   define("project-kanban", {
     structure: { root: "library", depth: 2, emit: { overview: true, project: true, paper: true, term: false }, unassigned: "bucket" },
@@ -339,7 +344,7 @@ const PRESETS: CanvasPreset[] = [
     connections: { arrow: "none" },
     look: { kindColors: { project: "#4f46e5", paper: "#737373" } },
     files: { paperNode: "text" },
-    css: css(`${kindSelector("project")} .canvas-node-container {\n  border-width: 0 0 4px 0;\n}\n${kindSelector("paper")} .canvas-node-container {\n  border-radius: 6px;\n}`),
+    css: css(`${kindSelector("project")} .canvas-node-container,\n${pcanvasKindSelector("project")} {\n  border-width: 0 0 4px 0;\n}\n${kindSelector("paper")} .canvas-node-container,\n${pcanvasKindSelector("paper")} {\n  border-radius: 6px;\n}`),
   }),
   define("concept-spine", {
     structure: { root: "term", depth: 2, emit: { overview: true, project: false, paper: true, term: false }, unassigned: "root" },
@@ -347,7 +352,7 @@ const PRESETS: CanvasPreset[] = [
     layout: { algorithm: "tree-TB", siblingGap: 40, levelGap: 140 },
     connections: { siblings: true, arrow: "end" },
     look: { colorMode: "level", levelColors: ["#4f46e5", "#2563eb", "#737373", "#0d9488"], termText: "term" },
-    css: css(`${kindSelector("term")} .canvas-node-container {\n  border-width: 2px;\n}`),
+    css: css(`${kindSelector("term")} .canvas-node-container,\n${pcanvasKindSelector("term")} {\n  border-width: 2px;\n}`),
   }),
   define("wide-timeline", {
     structure: { root: "paper", depth: 3, emit: { overview: true, project: false, paper: true, term: false }, unassigned: "root" },
@@ -380,7 +385,7 @@ const PRESETS: CanvasPreset[] = [
     },
     connections: { arrow: "none" },
     look: { termText: "term", highlightText: "text" },
-    css: css(`${S} .canvas-node-content {\n  font-size: 0.85em;\n}`),
+    css: css(`${S} .canvas-node-content,\n${S}.pcanvas-view .pcanvas-node-inner {\n  font-size: 0.85em;\n}`),
   }),
 ];
 

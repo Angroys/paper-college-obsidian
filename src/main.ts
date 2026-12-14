@@ -29,14 +29,18 @@ import {
   syncFigures,
   type FigureSyncResult,
 } from "./figures";
+import { registerPaperIcons } from "./icons";
 import { ConfirmModal } from "./modals";
 import { ObsidianVaultWriter } from "./obsidian-vault";
 import { exchangeErrorMessage, exchangePairingCode } from "./pairing";
+import { PaperReaderView } from "./paper/paper-view";
+import { parsePaperFile } from "./paper-file";
+import { PcanvasView } from "./pcanvas/pcanvas-view";
 import { PaperPdfView } from "./pdf-view";
 import { EmptyPaperPickerModal, PaperPickerModal } from "./picker";
 import { obsidianFetch } from "./request";
 import { PaperSettingTab } from "./settings-tab";
-import { applyPlan, buildApplyPlan, joinVaultPath, previewCanvases } from "./sync-apply";
+import { applyPlan, buildApplyPlan, joinVaultPath, PAPERS_DIR, previewCanvases } from "./sync-apply";
 import {
   DEFAULT_SETTINGS,
   type PaperPluginSettings,
@@ -48,6 +52,8 @@ import {
   normalizeBaseUrl,
   parsePaperIdFromLibraryUrl,
   parsePaperIdFromProtocol,
+  PAPER_VIEW_TYPE,
+  PCANVAS_VIEW_TYPE,
   PDF_PROTOCOL_ACTION,
   PDF_VIEW_TYPE,
   settingsDeepLink,
@@ -77,6 +83,8 @@ export default class PaperPlugin extends Plugin {
     this.settings.baseUrl = normalizeBaseUrl(this.settings.baseUrl);
     this.settings.syncOnStartup = Boolean(this.settings.syncOnStartup);
 
+    registerPaperIcons();
+
     this.registerView(PDF_VIEW_TYPE, (leaf) => {
       return new PaperPdfView(leaf, {
         getToken: () => this.settings.token,
@@ -84,6 +92,28 @@ export default class PaperPlugin extends Plugin {
         openConnect: () => this.openConnect(),
       });
     });
+
+    this.registerView(
+      PAPER_VIEW_TYPE,
+      (leaf) =>
+        new PaperReaderView(leaf, {
+          getToken: () => this.settings.token,
+          getBaseUrl: () => this.settings.baseUrl,
+          openConnect: () => this.openConnect(),
+          openGlossaryNote: (notePath) => void this.openGlossaryNote(notePath),
+        }),
+    );
+    this.registerExtensions(["paper"], PAPER_VIEW_TYPE);
+
+    this.registerView(
+      PCANVAS_VIEW_TYPE,
+      (leaf) =>
+        new PcanvasView(leaf, {
+          getBaseUrl: () => this.settings.baseUrl,
+          getAnimateZoom: () => this.settings.animateCanvasZoom,
+        }),
+    );
+    this.registerExtensions(["pcanvas"], PCANVAS_VIEW_TYPE);
 
     this.registerObsidianProtocolHandler(PDF_PROTOCOL_ACTION, (params) => {
       const paperId = typeof params.paperId === "string" ? params.paperId : "";
@@ -548,6 +578,13 @@ export default class PaperPlugin extends Plugin {
     const known: SyncPaper | undefined = this.settings.lastPapers.find(
       (p) => p.id === paperId,
     );
+    const paperFile = await this.findPaperFileByPaperId(paperId);
+    if (paperFile) {
+      const leaf = this.app.workspace.getLeaf("tab");
+      await leaf.openFile(paperFile);
+      await this.app.workspace.revealLeaf(leaf);
+      return;
+    }
     const leaf = this.app.workspace.getLeaf("tab");
     await leaf.setViewState({
       type: PDF_VIEW_TYPE,
@@ -558,6 +595,49 @@ export default class PaperPlugin extends Plugin {
       },
     });
     await this.app.workspace.revealLeaf(leaf);
+  }
+
+  /**
+   * Locates a plugin-written `.paper` file for the given paperId by scanning
+   * `<folder>/Papers`. Returns `null` when there isn't one yet (never synced,
+   * or the user deleted it). The scan reads each candidate file to match on
+   * `paperId`, so it runs only when the picker is used.
+   */
+  private async findPaperFileByPaperId(paperId: string): Promise<TFile | null> {
+    const folderPath = normalizePath(
+      joinVaultPath(this.settings.folder, PAPERS_DIR),
+    );
+    const folder = this.app.vault.getAbstractFileByPath(folderPath);
+    if (!(folder instanceof TFolder)) {
+      return null;
+    }
+    for (const child of folder.children) {
+      if (!(child instanceof TFile) || child.extension !== "paper") {
+        continue;
+      }
+      try {
+        const raw = await this.app.vault.cachedRead(child);
+        const doc = parsePaperFile(raw);
+        if (doc && doc.paperId === paperId) {
+          return child;
+        }
+      } catch {
+        // Corrupt file: skip, keep looking.
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Opens a glossary note the reader's sidebar linked. Used by the `.paper`
+   * reader view's host callback.
+   */
+  async openGlossaryNote(notePath: string): Promise<void> {
+    if (!notePath) return;
+    const file = this.app.vault.getAbstractFileByPath(normalizePath(notePath));
+    if (file instanceof TFile) {
+      await this.app.workspace.getLeaf(false).openFile(file);
+    }
   }
 
   async openPaperFolder(): Promise<void> {

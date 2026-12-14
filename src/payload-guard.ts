@@ -1,6 +1,6 @@
 /**
  * Abort PDF / binary parts of a sync payload before any vault write.
- * Plugin writes only `.md` and `.canvas`.
+ * Plugin writes only `.md`, `.canvas`, `.paper`, and `.pcanvas`.
  */
 
 const PDF_MAGIC = "%PDF";
@@ -153,7 +153,12 @@ export function isAllowedVaultPath(relativePath: string): boolean {
   if (lower.endsWith(".pdf") || lower.includes(".pdf/") || lower.includes("/.pdf")) {
     return false;
   }
-  return lower.endsWith(".md") || lower.endsWith(".canvas");
+  return (
+    lower.endsWith(".md") ||
+    lower.endsWith(".canvas") ||
+    lower.endsWith(".paper") ||
+    lower.endsWith(".pcanvas")
+  );
 }
 
 export function isJsonCanvas(value: unknown): boolean {
@@ -162,4 +167,21 @@ export function isJsonCanvas(value: unknown): boolean {
   }
   const record = value as Record<string, unknown>;
   return Array.isArray(record.nodes) && Array.isArray(record.edges);
+}
+
+export function isPaperFileDocument(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  if (record.schemaVersion !== 1 || record.source !== "paper.college") {
+    return false;
+  }
+  if (typeof record.paperId !== "string" || record.paperId.trim().length === 0) {
+    return false;
+  }
+  if (hasRealHazard(record) || scanValue(record, "papers").length > 0) {
+    return false;
+  }
+  return true;
 }

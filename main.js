@@ -28,12 +28,14 @@ __export(main_exports, {
   default: () => PaperPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian8 = require("obsidian");
+var import_obsidian11 = require("obsidian");
 
 // src/urls.ts
 var DEFAULT_BASE_URL = "https://paper.college";
 var PDF_PROTOCOL_ACTION = "paper-open-pdf";
 var PDF_VIEW_TYPE = "paper-pdf-view";
+var PAPER_VIEW_TYPE = "paper-reader-view";
+var PCANVAS_VIEW_TYPE = "paper-canvas-view";
 function normalizeBaseUrl(raw) {
   const trimmed = (raw != null ? raw : "").trim().replace(/\/+$/, "");
   if (!trimmed) {
@@ -58,9 +60,6 @@ function settingsDeepLink(baseUrl) {
 function libraryUrl(baseUrl, paperId) {
   return `${normalizeBaseUrl(baseUrl)}/library/${paperId}`;
 }
-function readerPageUrl(baseUrl, paperId, page) {
-  return `${libraryUrl(baseUrl, paperId)}#page=${page}`;
-}
 function figureImageApiUrl(baseUrl, figureId) {
   return `${normalizeBaseUrl(baseUrl)}/api/obsidian/figures/${encodeURIComponent(figureId)}`;
 }
@@ -72,6 +71,15 @@ function pairingExchangeUrl(baseUrl) {
 }
 function syncApiUrl(baseUrl) {
   return `${normalizeBaseUrl(baseUrl)}/api/obsidian/sync`;
+}
+function highlightsApiUrl(baseUrl) {
+  return `${normalizeBaseUrl(baseUrl)}/api/obsidian/highlights`;
+}
+function highlightDeleteApiUrl(baseUrl, highlightId) {
+  return `${normalizeBaseUrl(baseUrl)}/api/obsidian/highlights/${encodeURIComponent(highlightId)}`;
+}
+function explainApiUrl(baseUrl) {
+  return `${normalizeBaseUrl(baseUrl)}/api/obsidian/explain`;
 }
 function signedFileApiPath(paperId) {
   return `/api/papers/${paperId}/file`;
@@ -201,6 +209,80 @@ function idOf(value) {
   }
   return typeof value === "number" ? String(value) : "";
 }
+function isFiniteNumber(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+function normalizeHighlightPosition(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const candidate = raw;
+  const pageNumber = candidate.pageNumber;
+  if (!isFiniteNumber(pageNumber) || !Number.isInteger(pageNumber) || pageNumber < 1) {
+    return null;
+  }
+  if (!Array.isArray(candidate.rects)) {
+    return null;
+  }
+  const rects = [];
+  for (const item of candidate.rects) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      continue;
+    }
+    const r = item;
+    if (!isFiniteNumber(r.x) || !isFiniteNumber(r.y) || !isFiniteNumber(r.width) || !isFiniteNumber(r.height) || r.width <= 0 || r.height <= 0) {
+      continue;
+    }
+    rects.push({ x: r.x, y: r.y, width: r.width, height: r.height });
+  }
+  if (rects.length === 0) {
+    return null;
+  }
+  const scale = candidate.textLayerScale;
+  return isFiniteNumber(scale) && scale > 0 ? { pageNumber, rects, textLayerScale: scale } : { pageNumber, rects };
+}
+function normalizeHighlight(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const h = raw;
+  const id = idOf(h.id);
+  const paper_id = idOf(h.paper_id);
+  if (!id || !paper_id) {
+    return null;
+  }
+  return {
+    id,
+    paper_id,
+    selected_text: typeof h.selected_text === "string" ? h.selected_text : "",
+    page_number: isFiniteNumber(h.page_number) ? h.page_number : null,
+    created_at: typeof h.created_at === "string" ? h.created_at : null,
+    context_before: typeof h.context_before === "string" ? h.context_before : null,
+    context_after: typeof h.context_after === "string" ? h.context_after : null,
+    position: normalizeHighlightPosition(h.position)
+  };
+}
+function normalizeGlossaryTerm(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const t = raw;
+  const id = idOf(t.id);
+  if (!id) {
+    return null;
+  }
+  return {
+    id,
+    term: typeof t.term === "string" ? t.term : "",
+    explanation: typeof t.explanation === "string" ? t.explanation : "",
+    tags: Array.isArray(t.tags) ? t.tags.map((tag) => String(tag)) : [],
+    rating: isFiniteNumber(t.rating) ? t.rating : null,
+    paper_id: idOf(t.paper_id),
+    created_at: typeof t.created_at === "string" ? t.created_at : "",
+    normalized_term: typeof t.normalized_term === "string" ? t.normalized_term : "",
+    highlight_id: typeof t.highlight_id === "string" ? t.highlight_id : null
+  };
+}
 function normalizeSyncPayload(json) {
   const record = json && typeof json === "object" ? json : {};
   const papers = Array.isArray(record.papers) ? record.papers.filter((p) => Boolean(p) && typeof p === "object").map((p) => {
@@ -214,17 +296,7 @@ function normalizeSyncPayload(json) {
     }
     return paper;
   }).filter((p) => p.id.length > 0) : [];
-  const glossary_terms = Array.isArray(record.glossary_terms) ? record.glossary_terms.filter((t) => Boolean(t) && typeof t === "object").map((t) => ({
-    id: idOf(t.id),
-    term: typeof t.term === "string" ? t.term : "",
-    explanation: typeof t.explanation === "string" ? t.explanation : "",
-    tags: Array.isArray(t.tags) ? t.tags.map((tag) => String(tag)) : [],
-    rating: typeof t.rating === "number" ? t.rating : null,
-    paper_id: idOf(t.paper_id),
-    created_at: typeof t.created_at === "string" ? t.created_at : "",
-    normalized_term: typeof t.normalized_term === "string" ? t.normalized_term : "",
-    highlight_id: typeof t.highlight_id === "string" ? t.highlight_id : null
-  })).filter((t) => t.id.length > 0) : [];
+  const glossary_terms = Array.isArray(record.glossary_terms) ? record.glossary_terms.map((t) => normalizeGlossaryTerm(t)).filter((t) => t !== null) : [];
   const projects = records(record.projects).map((p) => ({
     id: idOf(p.id),
     name: typeof p.name === "string" ? p.name : null,
@@ -235,15 +307,7 @@ function normalizeSyncPayload(json) {
     paper_id: idOf(pp.paper_id),
     added_at: typeof pp.added_at === "string" ? pp.added_at : null
   })).filter((pp) => pp.project_id.length > 0 && pp.paper_id.length > 0);
-  const highlights = records(record.highlights).map((h) => ({
-    id: idOf(h.id),
-    paper_id: idOf(h.paper_id),
-    selected_text: typeof h.selected_text === "string" ? h.selected_text : "",
-    page_number: typeof h.page_number === "number" ? h.page_number : null,
-    created_at: typeof h.created_at === "string" ? h.created_at : null,
-    context_before: typeof h.context_before === "string" ? h.context_before : null,
-    context_after: typeof h.context_after === "string" ? h.context_after : null
-  })).filter((h) => h.id.length > 0 && h.paper_id.length > 0);
+  const highlights = records(record.highlights).map((h) => normalizeHighlight(h)).filter((h) => h !== null);
   const normalized = { papers, glossary_terms, projects, project_papers, highlights };
   if (Array.isArray(record.figure_highlights)) {
     normalized.figure_highlights = normalizeFigures(record.figure_highlights);
@@ -358,26 +422,183 @@ async function fetchSignedUrl(fetchFn, baseUrl, token, paperId, nowMs = Date.now
 function signedUrlExpired(expiresAt, nowMs = Date.now(), skewMs = 3e4) {
   return nowMs + skewMs >= expiresAt;
 }
+async function readJsonSafely(response) {
+  try {
+    return await response.json();
+  } catch (e) {
+    return null;
+  }
+}
+function errorMessageOf(json) {
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
+    return void 0;
+  }
+  const msg = json.error;
+  return typeof msg === "string" && msg.length > 0 ? msg : void 0;
+}
+async function createHighlight(fetchFn, baseUrl, token, input) {
+  let response;
+  try {
+    response = await fetchFn(highlightsApiUrl(baseUrl), {
+      method: "POST",
+      headers: {
+        ...bearerHeaders(token),
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(input)
+    });
+  } catch (e) {
+    return { ok: false, status: 0, kind: "offline" };
+  }
+  const json = await readJsonSafely(response);
+  const error = errorMessageOf(json);
+  const withError = error ? { error } : {};
+  if (response.status === 401) {
+    return { ok: false, status: 401, kind: "auth", ...withError };
+  }
+  if (response.status === 400) {
+    return { ok: false, status: 400, kind: "validation", ...withError };
+  }
+  if (response.status === 404) {
+    return { ok: false, status: 404, kind: "missing", ...withError };
+  }
+  if (response.status >= 500) {
+    return { ok: false, status: response.status, kind: "server", ...withError };
+  }
+  if (!response.ok) {
+    return { ok: false, status: response.status, kind: "unknown", ...withError };
+  }
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
+    return { ok: false, status: response.status, kind: "unknown" };
+  }
+  const highlight = normalizeHighlight(json.highlight);
+  if (!highlight) {
+    return { ok: false, status: response.status, kind: "unknown" };
+  }
+  return { ok: true, highlight };
+}
+async function deleteHighlight(fetchFn, baseUrl, token, highlightId) {
+  let response;
+  try {
+    response = await fetchFn(highlightDeleteApiUrl(baseUrl, highlightId), {
+      method: "DELETE",
+      headers: bearerHeaders(token)
+    });
+  } catch (e) {
+    return { ok: false, status: 0, kind: "offline" };
+  }
+  const json = await readJsonSafely(response);
+  const error = errorMessageOf(json);
+  const withError = error ? { error } : {};
+  if (response.status === 401) {
+    return { ok: false, status: 401, kind: "auth", ...withError };
+  }
+  if (response.status === 404) {
+    return { ok: false, status: 404, kind: "missing", ...withError };
+  }
+  if (response.status >= 500) {
+    return { ok: false, status: response.status, kind: "server", ...withError };
+  }
+  if (!response.ok) {
+    return { ok: false, status: response.status, kind: "unknown", ...withError };
+  }
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
+    return { ok: false, status: response.status, kind: "unknown" };
+  }
+  const record = json;
+  const id = idOf(record.id);
+  if (record.deleted !== true || !id) {
+    return { ok: false, status: response.status, kind: "unknown" };
+  }
+  return { ok: true, id };
+}
+async function explainSelection(fetchFn, baseUrl, token, input) {
+  let response;
+  try {
+    response = await fetchFn(explainApiUrl(baseUrl), {
+      method: "POST",
+      headers: {
+        ...bearerHeaders(token),
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(input)
+    });
+  } catch (e) {
+    return { ok: false, status: 0, kind: "offline" };
+  }
+  const json = await readJsonSafely(response);
+  const error = errorMessageOf(json);
+  const withError = error ? { error } : {};
+  if (response.status === 401) {
+    const kind = error === "Unauthorized." ? "auth" : "server";
+    return { ok: false, status: 401, kind, ...withError };
+  }
+  if (response.status === 400) {
+    return { ok: false, status: 400, kind: "validation", ...withError };
+  }
+  if (response.status === 404) {
+    return { ok: false, status: 404, kind: "missing", ...withError };
+  }
+  if (response.status === 429) {
+    return { ok: false, status: 429, kind: "rate_limited", ...withError };
+  }
+  if (response.status >= 500) {
+    return { ok: false, status: response.status, kind: "server", ...withError };
+  }
+  if (!response.ok) {
+    return { ok: false, status: response.status, kind: "unknown", ...withError };
+  }
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
+    return { ok: false, status: response.status, kind: "unknown" };
+  }
+  const record = json;
+  const glossaryTerm = normalizeGlossaryTerm(record.glossaryTerm);
+  const highlight = normalizeHighlight(record.highlight);
+  if (!glossaryTerm || !highlight) {
+    return { ok: false, status: response.status, kind: "unknown" };
+  }
+  const deduped = record.deduped === true;
+  const rawSource = record.source;
+  const source = rawSource === "generated" || rawSource === "cache" || rawSource === "own" ? rawSource : deduped ? "own" : "generated";
+  const model = typeof record.model === "string" ? record.model : null;
+  return {
+    ok: true,
+    glossaryTerm,
+    highlight,
+    deduped,
+    source,
+    model
+  };
+}
 
 // src/copy.ts
 var PLUGIN_COPY = {
   commandConnect: "Connect",
-  commandSync: "Sync glossary and mindmap",
-  commandOpenPdf: "Open paper PDF\u2026",
+  commandSync: "Sync library",
+  commandOpenPaper: "Open paper\u2026",
+  // Legacy alias for commandOpenPaper; kept until main.ts migrates in T5/T6.
+  commandOpenPdf: "Open paper\u2026",
+  commandOpenCanvas: "Open Paper canvas",
+  commandOpenCanvasPicker: "Open Paper canvas\u2026",
+  commandRebuildCanvas: "Rebuild Paper canvas",
+  commandRebuildAllCanvases: "Rebuild Paper canvases",
   commandOpenFolder: "Open Paper folder",
   commandDisconnect: "Disconnect",
+  ribbonOpenCanvas: "Open Paper canvas",
   connect: "Connect",
   syncNow: "Sync now",
   disconnect: "Disconnect",
   cancel: "Cancel",
   retry: "Retry",
   close: "Close",
+  dismiss: "Dismiss",
+  openSettings: "Open settings",
   copied: "Copied.",
   offline: "No connection. Check your network and try again.",
-  noticeFirstRun: "Paper can put your glossary and mindmap in this vault. PDFs stay on Paper.",
+  noticeFirstRun: "Paper can put your glossary and Paper canvases in this vault. PDFs stay on Paper.",
   noticeFirstRunDismiss: "Not now",
   noticeSyncError: "Couldn't sync. Your existing notes were left as they are.",
-  canvasResyncNeedsSync: "Connect and sync once so Paper can build your canvases.",
+  canvasResyncNeedsSync: "Connect and sync once so Paper can build your Paper canvases.",
   noticeSyncEmpty: "Synced. No glossary terms on Paper yet. The folder is ready.",
   connectionTitle: "Connection",
   connectionDisconnected: "This vault is not connected to Paper. Create a pairing code in Paper Settings, then paste it here.",
@@ -389,7 +610,7 @@ var PLUGIN_COPY = {
   connectionReplaceBody: "This vault will use a new pairing. Notes already in the folder stay.",
   connectionReplaceConfirm: "Replace",
   folderTitle: "Vault folder",
-  folderHelp: "Glossary notes, paper notes, and the mindmap go in this folder. PDFs are not saved here.",
+  folderHelp: "Glossary notes, paper notes, and Paper canvases go in this folder. PDFs stay on Paper.",
   folderError: "Choose a folder name. If that path is already a file, pick a different name.",
   folderDefault: "Paper",
   syncTitle: "Sync",
@@ -397,16 +618,16 @@ var PLUGIN_COPY = {
   syncDisabledHelp: "Connect this vault before you sync.",
   overwriteDisclosure: "On sync, Paper replaces files it created in this folder. Your other notes are left alone.",
   canvasZoomAnimate: "Animate canvas zoom",
-  canvasZoomAnimateHelp: "Double-click a project or paper on a Paper canvas to zoom to it. Press Esc to zoom back out. Turn this off to jump instead of animating.",
+  canvasZoomAnimateHelp: "Animate zoom when focusing cards on a Paper canvas. Press Esc to step back. Turn this off to jump instead.",
   pdfTitle: "PDF",
-  pdfPolicy: "Papers open through Paper. The PDF is not saved to this vault or to your computer.",
+  pdfPolicy: "Papers open through Paper. PDFs stay on Paper and are not copied to this vault or your computer.",
   siteUrlTitle: "Paper URL",
   siteUrlHelp: "Default https://paper.college. Use http://localhost:3000 when developing.",
   statusNever: "Not synced yet",
   statusSyncing: "Syncing\u2026",
   statusLastSyncFallback: "Synced",
   statusError: "Sync failed",
-  pickerTitle: "Open paper PDF",
+  pickerTitle: "Open paper",
   pickerEmpty: "No papers from the last sync. Sync to list them here.",
   pickerUntitled: "Untitled paper",
   pickerSearch: "Search papers",
@@ -424,10 +645,10 @@ var PLUGIN_COPY = {
   connectInvalidCode: "That code did not work. Create a new code in Paper Settings.",
   connectExpiredCode: "That code expired. Create a new one in Paper Settings.",
   connectRateLimited: "Too many tries. Wait 15 minutes, then create a new code in Paper Settings.",
-  connectOfferSync: "Connected. Sync your glossary and mindmap when you are ready.",
+  connectOfferSync: "Connected. Sync your glossary and Paper canvases when you are ready.",
   connectExchanging: "Connecting\u2026",
   disconnectTitle: "Disconnect this vault?",
-  disconnectBody: "This vault will stop getting updates. Glossary notes, paper notes, and the mindmap already in the vault stay where they are.",
+  disconnectBody: "This vault will stop getting updates. Glossary notes, paper notes, and Paper canvases stay in this vault.",
   disconnectConfirm: "Disconnect",
   disconnectFailed: "Couldn't reach Paper, so this vault is still connected. Try again, or disconnect it in Paper Settings.",
   disconnectDone: "Disconnected. This vault's access to Paper is revoked.",
@@ -437,7 +658,9 @@ var PLUGIN_COPY = {
   noteGlossarySource: "Source",
   noteGlossaryFrom: "From",
   failedPartGlossary: "glossary notes",
-  failedPartMindmap: "mindmap",
+  failedPartCanvases: "Paper canvases",
+  // Legacy alias for failedPartCanvases; kept until main.ts migrates in T5/T6.
+  failedPartMindmap: "Paper canvases",
   failedPartFigures: "figure images",
   noteFiguresHeading: "Figures",
   noteAbbreviationsHeading: "Abbreviations",
@@ -446,7 +669,7 @@ var PLUGIN_COPY = {
   noteAbbreviationPageColumn: "First page",
   noteFigureCaption: "Caption",
   noteFigureNote: "Note",
-  canvasFallbackTitle: "Mindmap"
+  canvasFallbackTitle: "Paper canvas"
 };
 function connectedAs(accountLabel) {
   return `Connected as ${accountLabel}.`;
@@ -481,7 +704,7 @@ function paperCountPhrase(paperCount) {
   return paperCount === 1 ? "1 paper" : `${paperCount} papers`;
 }
 function syncSuccessNotice(termCount, paperCount, first) {
-  const base = `Synced ${termCountPhrase(termCount)}, ${paperCountPhrase(paperCount)}, and your mindmap.`;
+  const base = `Synced ${termCountPhrase(termCount)}, ${paperCountPhrase(paperCount)}, and your Paper canvases.`;
   if (first) {
     return `${base} PDFs stay on Paper and were not copied here.`;
   }
@@ -495,12 +718,6 @@ function pdfPageLabel(current, total) {
     return "Page \u2013 of \u2013";
   }
   return `Page ${current} of ${total}`;
-}
-function figureHeading(page, label) {
-  return label ? `Page ${page} \xB7 ${label}` : `Page ${page}`;
-}
-function figureOpenPageLink(page) {
-  return `Open page ${page} in Paper`;
 }
 function pdfTabTitle(paperTitle) {
   const title = paperTitle == null ? void 0 : paperTitle.trim();
@@ -521,7 +738,7 @@ var CANVAS_COPY = {
   groupMerged: "From this paper",
   groupProjectTerms: "Shared terms",
   highlightNoPage: "Highlight",
-  emptyLibrary: "Your mindmap will grow here. Add papers in Paper, then sync again.",
+  emptyLibrary: "Add papers in Paper, then sync to build this canvas.",
   emptyProject: "No papers in this project yet. Add papers in Paper, then sync again.",
   emptyPaper: "Nothing captured yet. Highlight or explain text in Paper, then sync again.",
   emptyTerms: "No terms yet. Explain a highlight in Paper to add one.",
@@ -593,7 +810,7 @@ var CANVAS_PRESET_COPY = {
   },
   "library-flat": {
     name: "Library flat overview",
-    description: "One flat overview tree; unfiled papers hang off the library itself."
+    description: "One flat overview tree; unassigned papers hang off the library itself."
   },
   "reading-desk": {
     name: "Reading desk",
@@ -638,13 +855,13 @@ var CANVAS_PRESET_COPY = {
 };
 var CANVAS_SETTINGS_COPY = {
   title: "Canvas layout",
-  intro: "Choose how Paper lays out the canvases it writes. Edits save as you go; re-sync to rewrite the canvases in your vault.",
+  intro: "Choose how Paper lays out your Paper canvases. Edits apply as you go; rebuild to update your vault.",
   preset: "Preset",
   reset: "Reset preset",
   resetDesc: "Discard your edits to this preset and restore the shipped version.",
   resetDone: "Preset restored.",
   resync: "Re-sync with this preset",
-  resyncDesc: "Rewrite the canvases in your vault with this preset. Canvases Paper wrote for the previous preset are removed.",
+  resyncDesc: "Rewrite the Paper canvases in your vault with this preset. Previous preset canvases are removed.",
   resyncBusy: "Syncing\u2026",
   edit: "Edit preset",
   edited: "Edited",
@@ -714,7 +931,7 @@ var CANVAS_SETTINGS_COPY = {
   cssPlaceholder: ".canvas-node { }",
   previewTitle: "Preview",
   previewDesc: "Built from your last sync. Nothing is written until you re-sync.",
-  previewEmpty: "Sync once to preview your canvases.",
+  previewEmpty: "Sync once to preview your Paper canvases.",
   previewFile: "Canvas file",
   previewModeDrawing: "Drawing",
   previewModeOutline: "Outline",
@@ -780,6 +997,284 @@ var CANVAS_OPTION_LABELS = {
   entityNode: { text: "Text card", file: "Live note embed" },
   paperFolders: { project: "By project", flat: "Flat" }
 };
+function truncateLabel(text, maxChars) {
+  const clean = text.trim();
+  if (clean.length <= maxChars) {
+    return clean;
+  }
+  return `${clean.slice(0, Math.max(1, maxChars - 1)).replace(/\s+$/, "")}\u2026`;
+}
+var PCANVAS_COPY = {
+  // View, tab & picker chrome
+  viewDisplayName: "Paper canvas",
+  pickerTitle: "Open Paper canvas",
+  pickerSearchPlaceholder: "Search Paper canvases",
+  pickerEmpty: "No Paper canvases yet. Sync to build them.",
+  // Top toolbar & overflow menu
+  toolbarSearch: "Search",
+  toolbarSearchTooltip: "Search cards",
+  toolbarFilter: "Filter",
+  toolbarFilterTooltip: "Filter cards by type or project",
+  toolbarPresetFallback: "Layout",
+  toolbarPresetTooltip: "Switch layout preset",
+  toolbarMore: "More actions",
+  menuRebuild: "Rebuild Paper canvas",
+  menuSyncNow: PLUGIN_COPY.syncNow,
+  menuOpenInPaper: CANVAS_COPY.openInPaper,
+  menuLayoutSettings: "Canvas layout settings",
+  menuShortcuts: "Keyboard shortcuts",
+  // Search & filter UI
+  searchPlaceholder: "Search cards\u2026",
+  searchInputAriaLabel: "Search cards in this Paper canvas",
+  searchClearAriaLabel: "Clear search",
+  searchNoMatches: "No matches",
+  searchPrevTooltip: "Previous match",
+  searchNextTooltip: "Next match",
+  searchCloseAriaLabel: "Close search",
+  filterHeading: "Filter cards",
+  filterTypeLabel: "Card type",
+  filterTypeAll: "All",
+  filterTypePapers: "Papers",
+  filterTypeProjects: "Projects",
+  filterTypeTerms: "Terms",
+  filterTypeHighlights: "Highlights",
+  filterProjectLabel: "Project",
+  filterProjectAll: "All projects",
+  filterProjectUnassigned: CANVAS_COPY.unassignedProject,
+  filterProvenanceLabel: "Links",
+  filterProvenanceAddedFrom: "Added from links",
+  filterClear: "Clear filters",
+  // Layout preset switcher
+  presetHeading: "Layout presets",
+  presetSearchPlaceholder: "Filter presets\u2026",
+  presetNoMatches: "No matching presets",
+  presetGroupLibrary: "Library",
+  presetGroupProjects: "Projects",
+  presetGroupPapers: "Papers",
+  presetGroupTerms: "Terms",
+  presetActiveBadge: "Active",
+  presetEditedBadge: CANVAS_SETTINGS_COPY.edited,
+  presetRebuildHint: "Pick a preset to rebuild your Paper canvases.",
+  presetEditInSettings: "Edit presets in settings",
+  presetRebuildingStatus: "Rebuilding Paper canvas\u2026",
+  // Zoom/fit HUD & focus breadcrumb
+  hudZoomOut: PLUGIN_COPY.pdfZoomOut,
+  hudZoomIn: PLUGIN_COPY.pdfZoomIn,
+  hudZoomPercentTooltip: "Reset zoom to 100%",
+  hudResetView: "Reset view",
+  hudResetViewTooltip: "Fit all cards in view",
+  hudFitSelection: "Fit selection",
+  hudFitSelectionTooltip: "Center selected card in view",
+  hudShowMinimap: "Show minimap",
+  hudHideMinimap: "Hide minimap",
+  focusBreadcrumbRoot: "All cards",
+  focusBreadcrumbAria: "Focus path",
+  focusExit: "Exit focus",
+  focusExitTooltip: "Step back \xB7 Esc",
+  focusFirstHint: "Double-click a card to focus. Press Esc to step back.",
+  // Node status, selection inspector & context menu
+  nodeFileMissing: "Not in vault",
+  inspectorOpenPaper: "Open paper",
+  inspectorOpenPaperTooltip: "Open this paper in Paper reader",
+  inspectorOpenCanvas: "Open canvas",
+  inspectorOpenCanvasTooltip: "Open child Paper canvas",
+  inspectorFocus: "Focus",
+  inspectorFocusTooltip: "Focus card",
+  inspectorOpenInPaper: CANVAS_COPY.openInPaper,
+  inspectorOpenInPaperTooltip: "Open this paper on paper.college",
+  inspectorOpenNote: "Open note",
+  inspectorOpenNoteTooltip: "Open glossary note in vault",
+  inspectorCopy: "Copy",
+  inspectorCopyTooltip: "Copy highlight text",
+  inspectorOpenParent: "Open parent",
+  inspectorOpenParentTooltip: "Open parent Paper canvas",
+  inspectorGoToSource: "Go to source",
+  inspectorGoToSourceTooltip: "Jump to the source paper card",
+  inspectorGoToPaper: "Go to paper",
+  inspectorGoToPaperTooltip: "Jump to the linked paper card",
+  inspectorFocusPair: "Focus pair",
+  inspectorFocusPairTooltip: "Fit both connected cards",
+  inspectorCardRegionAria: "Selected card actions",
+  inspectorEdgeRegionAria: "Selected link actions",
+  contextFilterProject: "Filter to project",
+  contextFilterUnassigned: "Filter to Unassigned",
+  contextOpenFullList: "Open full list",
+  contextAdjustCap: "Adjust cap in settings",
+  contextOpenNewTab: "Open in new tab",
+  contextOpenToRight: "Open to the right",
+  // Edge labels
+  edgeAddedFrom: "added from",
+  edgeAppearsIn: "appears in",
+  // States: loading, empty, error, missing file, non-owned & large graph
+  stateLoading: "Loading Paper canvas\u2026",
+  emptyLibraryTitle: "No papers synced yet",
+  emptyLibraryBody: "Add papers in Paper, then sync to build this canvas.",
+  emptyProjectTitle: "No papers in this project",
+  emptyProjectBody: "Add papers to this project in Paper, then sync again.",
+  emptyPaperTitle: "Nothing captured on this paper",
+  emptyPaperBody: "Highlight or explain text in Paper, then sync again.",
+  emptyTermTitle: "No glossary terms yet",
+  emptyTermBody: "Explain a highlight in Paper to add a glossary term.",
+  emptyFilterTitle: "No matching cards",
+  emptyFilterBody: "Change your search or clear active filters to see all cards.",
+  errorMalformedTitle: "Couldn't open this Paper canvas",
+  errorMalformedBody: "This file is not a valid Paper canvas. Rebuild it from your last sync, or open it as text.",
+  errorUnsupportedVersionBody: "This Paper canvas uses a newer format. Update Paper College, or rebuild from your last sync.",
+  errorOpenAsText: "Open as text",
+  stateNonOwnedTitle: "Not synced by Paper",
+  stateNonOwnedBody: "This file is not managed by Paper. Rebuild is disabled.",
+  errorMissingPaperTitle: "Paper file not found",
+  errorMissingPaperBody: "This paper file is not in your vault. Sync now to restore it. PDFs stay on Paper.",
+  errorMissingPaperNotice: "Paper file not found in this vault. Sync now to restore it.",
+  errorMissingNoteTitle: "Glossary note not found",
+  errorMissingNoteBody: "This glossary note is not in your vault. Sync now to restore it.",
+  errorMissingNoteNotice: "Glossary note not found in this vault. Sync now to restore it.",
+  errorMissingCanvasNotice: "That Paper canvas is not in this vault. Rebuild Paper canvases to restore it.",
+  errorRebuildFailed: "Couldn't rebuild this Paper canvas. Sync once, then try again.",
+  hintSimplifiedView: "Zoom in to read card details.",
+  hintLargeGraphTitle: "Large Paper canvas",
+  hintLargeGraphBody: "This canvas has over 1,500 cards. Try Dense index or lower card caps in Canvas layout.",
+  dismiss: PLUGIN_COPY.dismiss,
+  // Keyboard shortcuts popover
+  shortcutsHeading: "Keyboard shortcuts",
+  shortcutOpenCard: "Open card",
+  shortcutOpenNewTab: "Open in new tab",
+  shortcutOpenChildCanvas: "Open child canvas",
+  shortcutFocus: "Focus",
+  shortcutInspectLinks: "Inspect links",
+  shortcutSearch: "Search",
+  shortcutResetView: "Reset view",
+  shortcutToggleMinimap: "Toggle minimap",
+  shortcutStepBack: "Step back",
+  shortcutPan: "Pan",
+  shortcutZoom: "Zoom",
+  shortcutMoveCards: "Move between cards",
+  // Accessibility landmarks & static aria-live messages
+  a11yToolbar: "Paper canvas toolbar",
+  a11yHud: "Zoom and view controls",
+  a11yMinimap: "Canvas overview",
+  liveFocusExited: "Exited focus. Showing all cards.",
+  liveSearchNoMatches: "No matching cards.",
+  liveFiltersCleared: "Filters cleared. Showing all cards.",
+  liveViewReset: "View reset. All cards in view.",
+  liveCopied: "Highlight text copied."
+};
+function pcanvasTabTitle(name) {
+  const clean = name == null ? void 0 : name.trim();
+  return clean ? clean : PCANVAS_COPY.viewDisplayName;
+}
+var PAPER_READER_COPY = {
+  // View chrome, tab identity & commands
+  viewDisplayName: "Paper reader",
+  toolbarAria: "Paper reader controls",
+  documentAria: "Paper pages",
+  commandToggleSidebar: "Toggle reader sidebar",
+  commandOpenInPaper: "Open active paper in Paper",
+  // Toolbar controls
+  closeTooltip: "Close Paper reader",
+  pageInputLabel: "Jump to page",
+  zoomLevelAria: "Zoom level",
+  zoomResetTooltip: "Reset zoom to 100%",
+  sidebarShow: "Show sidebar",
+  sidebarHide: "Hide sidebar",
+  openInPaperTooltip: "Open this paper on paper.college",
+  openInPaperOfflineTooltip: "Needs a network connection to open in Paper.",
+  // Floating selection action bar
+  selectionBarAria: "Selection actions",
+  actionExplain: "Explain",
+  actionExplainTooltip: "Explain selected text",
+  actionExplainOfflineTooltip: "Needs a network connection to explain.",
+  actionExplainAuthTooltip: "Connect Paper in settings to explain.",
+  actionHighlight: "Highlight",
+  actionHighlightTooltip: "Highlight text without explaining",
+  actionHighlightOfflineTooltip: "Needs a network connection to highlight.",
+  actionHighlightAuthTooltip: "Connect Paper in settings to highlight.",
+  actionSelectionTooLongTooltip: "Select 500 characters or fewer.",
+  actionSelectionPunctuationTooltip: "Select text with letters or numbers.",
+  actionCopy: "Copy",
+  actionCopyTooltip: "Copy selected text",
+  actionCopyFailed: "Copy failed",
+  copyAriaSuccess: "Selection copied to clipboard.",
+  copyAriaFailed: "Couldn't copy the selection.",
+  selectionDismissHint: "Press Esc to dismiss",
+  // Right-hand Highlights & explanations sidebar chrome
+  sidebarTitle: "Highlights & explanations",
+  sidebarRegionAria: "Highlights and explanations",
+  filterGroupAria: "Filter sidebar entries",
+  filterAll: "All",
+  filterHighlights: "Highlights",
+  filterExplanations: "Explanations",
+  sidebarCollapse: "Hide sidebar",
+  sidebarResizeAria: "Resize sidebar",
+  sidebarResizeTooltip: "Drag to resize. Double-click to reset.",
+  // Card badges, glossary links, clamping & announcements
+  badgeHighlight: "Highlight",
+  badgeExplanation: "Explanation",
+  badgeInGlossary: "In glossary",
+  dedupedNote: "Already in your glossary.",
+  openGlossaryNote: "Open glossary note",
+  openGlossaryNoteTooltip: "Open this term in your vault",
+  glossaryNoteNotSynced: "Sync to create this glossary note.",
+  closeExplanation: "Close explanation",
+  quoteShowMore: "Show more",
+  quoteShowLess: "Show less",
+  ariaHighlightDeleted: "Highlight deleted.",
+  ariaExplanationDeleted: "Explanation deleted.",
+  // Pending, delete & card-level error states
+  generatingExplanation: "Generating explanation\u2026",
+  reexplaining: "Re-explaining for this paper\u2026",
+  cancelExplanation: "Cancel explanation",
+  deleteAction: "Delete",
+  deleteHighlightAria: "Delete highlight",
+  deleteExplanationAria: "Delete explanation",
+  deleteHighlightConfirm: "Delete this highlight?",
+  deleteExplanationConfirm: "Delete this explanation?",
+  deleteConfirm: "Confirm",
+  deleting: "Deleting\u2026",
+  cardExplainError: "Couldn't generate an explanation. Try again.",
+  cardExplainRateLimit: "Too many requests. Wait a moment and try again.",
+  dismiss: PLUGIN_COPY.dismiss,
+  dismissErrorAria: "Dismiss error",
+  // Loading, empty, offline, auth, PDF failure & malformed `.paper` states
+  loadingDetail: "Streaming pages from Paper.",
+  loadingProgressAria: "Loading paper",
+  emptySidebarTitle: "No highlights or explanations",
+  emptySidebarBody: "Select text in this paper to highlight or explain it.",
+  emptyHighlightsTitle: "No highlights yet",
+  emptyHighlightsBody: "Select text in this paper to add a highlight.",
+  emptyExplanationsTitle: "No explanations yet",
+  emptyExplanationsBody: "Select a term in this paper to explain it.",
+  emptyFilterReset: "Show all",
+  offlineTitle: "No network connection",
+  offlineBanner: "Offline. You can keep reading. Highlights and explanations need a connection.",
+  unpairedTitle: "Paper is not connected",
+  unpairedBody: "Connect this vault in settings to open papers.",
+  openSettings: PLUGIN_COPY.openSettings,
+  authExpiredTitle: "Connection expired",
+  errorNotFoundTitle: "Paper not found",
+  errorForbiddenTitle: "Access denied",
+  errorForbiddenBody: "This account cannot open this paper. Check your connection in settings.",
+  errorTimeoutTitle: "Request timed out",
+  errorTimeoutBody: "Paper took too long to respond. Try again or open it on paper.college.",
+  errorLoadTitle: "Couldn't open this paper",
+  malformedJsonTitle: "Invalid paper file",
+  malformedJsonBody: "This .paper file is damaged. Sync again to rebuild it.",
+  missingPaperIdTitle: "Missing paper reference",
+  missingPaperIdBody: "This .paper file has no paper ID. Sync again to repair it.",
+  // API write failure & status notices
+  noticeHighlightAdded: "Highlight added.",
+  noticeHighlightSyncFailed: "Couldn't sync this highlight. Try again.",
+  noticeHighlightOffline: "Needs a network connection to highlight.",
+  noticeDeleteHighlightFailed: "Couldn't delete this highlight. Try again.",
+  noticeDeleteExplanationFailed: "Couldn't delete this explanation. Try again.",
+  noticeRateLimited: "Too many requests. Wait a moment and try again.",
+  noticeServerError: "Server error on Paper. Try again.",
+  noticeAuthExpiredWrite: "Connection expired. Reconnect in settings."
+};
+function paperReaderTabTooltip(paperTitle) {
+  const title = truncateLabel(pdfTabTitle(paperTitle), 32);
+  return `${title} \xB7 ${PAPER_READER_COPY.viewDisplayName}`;
+}
 
 // src/source-sentence.ts
 var CONTEXT_CAPTURE_LENGTH = 200;
@@ -1010,80 +1505,6 @@ function glossaryNoteMarkdown(term, source) {
 ` : "") + glossarySourceMarkdown(source) + `[${open}](${protocol})
 `;
 }
-function paperStubMarkdown(paper, linkedTerms, figures = [], baseUrl = DEFAULT_BASE_URL) {
-  var _a;
-  const title = paper.title.trim() || PLUGIN_COPY.pickerUntitled;
-  const open = PLUGIN_COPY.notePaperOpenPdf;
-  const protocol = openPdfProtocolUrl(paper.id);
-  const links = linkedTerms.length === 0 ? "" : `
-${linkedTerms.map((item) => `- [[${wikilinkTarget(item.path)}|${item.term}]]`).join("\n")}
-`;
-  return frontmatterBlock({
-    paper_sync: "true",
-    source: "paper.college",
-    paper_id: yamlScalar(paper.id)
-  }) + `
-# ${title}
-
-[${open}](${protocol})
-` + links + abbreviationsSectionMarkdown(paper.id, (_a = paper.abbreviations) != null ? _a : [], baseUrl) + figuresSectionMarkdown(paper.id, figures, baseUrl);
-}
-function tableCell(value) {
-  return value.replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();
-}
-function abbreviationsSectionMarkdown(paperId, abbreviations, baseUrl = DEFAULT_BASE_URL) {
-  if (abbreviations.length === 0) {
-    return "";
-  }
-  const header = `| ${PLUGIN_COPY.noteAbbreviationColumn} | ${PLUGIN_COPY.noteAbbreviationFullColumn} | ${PLUGIN_COPY.noteAbbreviationPageColumn} |
-| --- | --- | --- |`;
-  const rows = abbreviations.map(
-    (a) => `| ${tableCell(a.abbr)} | ${tableCell(a.full)} | [p. ${a.page}](${readerPageUrl(baseUrl, paperId, a.page)}) |`
-  );
-  return `
-## ${PLUGIN_COPY.noteAbbreviationsHeading}
-
-${header}
-${rows.join("\n")}
-`;
-}
-function compareFigures(a, b) {
-  if (a.figure.page_number !== b.figure.page_number) {
-    return a.figure.page_number - b.figure.page_number;
-  }
-  return a.figure.id < b.figure.id ? -1 : a.figure.id > b.figure.id ? 1 : 0;
-}
-function figuresSectionMarkdown(paperId, figures, baseUrl = DEFAULT_BASE_URL) {
-  if (figures.length === 0) {
-    return "";
-  }
-  const blocks = [...figures].sort(compareFigures).map(({ figure, path }) => {
-    var _a, _b, _c;
-    const page = figure.page_number;
-    const label = ((_a = figure.label) == null ? void 0 : _a.trim()) || null;
-    const parts = [
-      `### ${figureHeading(page, label)}`,
-      `![[${path}]]`
-    ];
-    const caption = (_b = figure.caption) == null ? void 0 : _b.replace(/\s+/g, " ").trim();
-    if (caption) {
-      parts.push(`**${PLUGIN_COPY.noteFigureCaption}:** ${caption}`);
-    }
-    const note = (_c = figure.note) == null ? void 0 : _c.trim();
-    if (note) {
-      parts.push(`**${PLUGIN_COPY.noteFigureNote}:** ${note}`);
-    }
-    parts.push(
-      `[${figureOpenPageLink(page)}](${readerPageUrl(baseUrl, paperId, page)})`
-    );
-    return parts.join("\n\n");
-  });
-  return `
-## ${PLUGIN_COPY.noteFiguresHeading}
-
-${blocks.join("\n\n")}
-`;
-}
 function emptyIndexMarkdown() {
   return frontmatterBlock({
     paper_sync: "true",
@@ -1093,9 +1514,6 @@ function emptyIndexMarkdown() {
 
 ${PLUGIN_COPY.noteFolderEmpty}
 `;
-}
-function wikilinkTarget(relativePath) {
-  return relativePath.replace(/\.md$/i, "");
 }
 function joinVaultPath(...parts) {
   return parts.map((part) => part.replace(/^\/+|\/+$/g, "")).filter(Boolean).join("/");
@@ -1492,6 +1910,12 @@ var PAPERS_DIR = "Papers";
 var GLOSSARY_DIR = "Glossary";
 var TERMS_DIR = "Terms";
 var OVERVIEW_PATHS = {
+  library: "Projects.pcanvas",
+  project: "Projects.pcanvas",
+  paper: "Papers.pcanvas",
+  term: "Terms.pcanvas"
+};
+var LEGACY_OVERVIEW_PATHS = {
   library: "Projects.canvas",
   project: "Projects.canvas",
   paper: "Papers.canvas",
@@ -1499,7 +1923,8 @@ var OVERVIEW_PATHS = {
 };
 function isGeneratedCanvasPath(path) {
   if (Object.values(OVERVIEW_PATHS).includes(path)) return true;
-  return /^(Projects|Terms)\/[^/]+\.canvas$/.test(path) || /^Papers\/(?:[^/]+\/)?[^/]+\.canvas$/.test(path);
+  if (Object.values(LEGACY_OVERVIEW_PATHS).includes(path)) return true;
+  return /^(Projects|Terms)\/[^/]+\.(pcanvas|canvas)$/.test(path) || /^Papers\/(?:[^/]+\/)?[^/]+\.(pcanvas|canvas)$/.test(path);
 }
 var GROUP_LABEL_BAND = 40;
 function isRated(n) {
@@ -1519,7 +1944,7 @@ function resolveLibrary(payload, preset) {
       id: paper.id,
       title,
       basename: basename2,
-      notePath: joinVaultPath(PAPERS_DIR, `${basename2}.md`),
+      notePath: joinVaultPath(PAPERS_DIR, `${basename2}.paper`),
       canvasPath: "",
       order: index,
       addedFrom: (_c2 = paper.added_from_paper_id) != null ? _c2 : null,
@@ -1546,7 +1971,7 @@ function resolveLibrary(payload, preset) {
       highlightId: (_c2 = row.highlight_id) != null ? _c2 : null,
       createdAt: (_d2 = row.created_at) != null ? _d2 : "",
       notePath: joinVaultPath(GLOSSARY_DIR, `${basename2}.md`),
-      canvasPath: joinVaultPath(TERMS_DIR, `${basename2}.canvas`),
+      canvasPath: joinVaultPath(TERMS_DIR, `${basename2}.pcanvas`),
       order: index
     });
   });
@@ -1602,7 +2027,7 @@ function resolveLibrary(payload, preset) {
       id: project.id,
       name,
       basename: basename2,
-      canvasPath: joinVaultPath(PROJECTS_DIR, `${basename2}.canvas`),
+      canvasPath: joinVaultPath(PROJECTS_DIR, `${basename2}.pcanvas`),
       order: index,
       papers: []
     };
@@ -1633,18 +2058,18 @@ function resolveLibrary(payload, preset) {
     id: null,
     name: CANVAS_COPY.unassignedProject,
     basename: unassignedBase,
-    canvasPath: joinVaultPath(PROJECTS_DIR, `${unassignedBase}.canvas`),
+    canvasPath: joinVaultPath(PROJECTS_DIR, `${unassignedBase}.pcanvas`),
     order: Number.MAX_SAFE_INTEGER,
     papers: unfiled.slice()
   };
   for (const paper of papers) {
     if (preset.files.paperFolders === "flat") {
-      paper.canvasPath = joinVaultPath(PAPERS_DIR, `${paper.basename}.canvas`);
+      paper.canvasPath = joinVaultPath(PAPERS_DIR, `${paper.basename}.pcanvas`);
       continue;
     }
     const owner = primary.get(paper.id);
     const folder = owner ? (_e = (_d = projectById.get(owner.projectId)) == null ? void 0 : _d.basename) != null ? _e : unassignedBase : unassignedBase;
-    paper.canvasPath = joinVaultPath(PAPERS_DIR, folder, `${paper.basename}.canvas`);
+    paper.canvasPath = joinVaultPath(PAPERS_DIR, folder, `${paper.basename}.pcanvas`);
   }
   return {
     papers,
@@ -1780,7 +2205,7 @@ function folderPrefix(opts) {
   return f ? `${f}/` : "";
 }
 function wikilink(opts, path, alias) {
-  return `[[${folderPrefix(opts)}${path.replace(/\.md$/, "")}|${alias}]]`;
+  return `[[${folderPrefix(opts)}${path.replace(/\.(md|paper|pcanvas|canvas)$/, "")}|${alias}]]`;
 }
 function paperUrl(opts, paperId) {
   return `${opts.origin.replace(/\/+$/, "")}/library/${paperId}`;
@@ -1837,6 +2262,8 @@ ${canvasCountTerms(nTerms)} \xB7 ${canvasCountHighlights(nHigh)}`,
       p.id
     );
   }
+  item.paperId = p.id;
+  item.paperPath = p.notePath;
   item.addedFrom = p.addedFrom;
   return item;
 }
@@ -1849,6 +2276,8 @@ function termItem(c, t, level, link) {
   } else {
     item = c.text("term", "term", level, termText(c, t, false), t.rep.id);
   }
+  item.paperId = t.rep.paperId;
+  item.notePath = t.rep.notePath;
   item.paperIds = t.paperIds;
   return item;
 }
@@ -1920,7 +2349,11 @@ function paperClusters(c, paper, level, ownerId) {
   }
   if (g.highlights !== "hidden" && highlights.length > 0) {
     const shown = g.maxHighlights > 0 ? highlights.slice(0, g.maxHighlights) : highlights;
-    const items = shown.map((h) => c.text("highlight", "highlight", level, highlightText(c, h), h.id));
+    const items = shown.map((h) => {
+      const item = c.text("highlight", "highlight", level, highlightText(c, h), h.id);
+      item.paperId = h.paperId;
+      return item;
+    });
     if (shown.length < highlights.length) {
       items.push(moreItem(c, level, highlights.length - shown.length, "highlight", paper.notePath));
     }
@@ -2070,11 +2503,22 @@ function buildPaperCanvas(c, paper) {
     hubLines(c, paper.title, `${canvasCountTerms(nTerms)} \xB7 ${canvasCountHighlights(nHigh)}`, paperUrl(c.opts, paper.id)).join("\n"),
     `paper:${paper.id}`
   );
+  hub.paperId = paper.id;
+  hub.paperPath = paper.notePath;
   const root = leaf(hub);
   root.children = paperClusters(c, paper, 1, hub.id);
   if (c.preset.connections.backlinks && paper.addedFrom) {
     const source = lib.paperById.get(paper.addedFrom);
-    if (source && source.id !== paper.id) root.children.push(leaf(paperItem(c, source, 1, true)));
+    if (source && source.id !== paper.id) {
+      const sourceTree = leaf(paperItem(c, source, 1, true));
+      sourceTree.edgeMeta = {
+        kind: "cite-add",
+        sourcePaperId: source.id,
+        targetPaperId: paper.id,
+        sourceTitle: source.title
+      };
+      root.children.push(sourceTree);
+    }
   }
   if (root.children.length === 0) root.children.push(emptyChild(c, CANVAS_COPY.emptyPaper));
   if (c.preset.files.backlinkToParent) {
@@ -2098,6 +2542,8 @@ function buildTermCanvas(c, term) {
   const lines = hubLines(c, `${term.rep.term}${term.rep.typeTag ? ` \xB7 ${term.rep.typeTag}` : ""}`, canvasTermInPapers(term.paperIds.length), term.paperIds.length > 0 ? paperUrl(c.opts, term.paperIds[0]) : null);
   const full = termText(c, term, true).split("\n").slice(1);
   const hub = c.text("hub", "hub", 0, [...lines, ...full].join("\n"), `term:${term.rep.id}`);
+  hub.paperId = term.rep.paperId;
+  hub.notePath = term.rep.notePath;
   const root = leaf(hub);
   const papers = term.paperIds.map((id) => lib.paperById.get(id)).filter((p) => Boolean(p));
   root.children = sortPapers(lib, papers, c.preset).map((p) => leaf(paperItem(c, p, 1, true)));
@@ -2106,7 +2552,11 @@ function buildTermCanvas(c, term) {
     const hs = sortHighlights(lib.highlights.filter((h) => term.highlightIds.includes(h.id)), c.preset);
     const shown = g.maxHighlights > 0 ? hs.slice(0, g.maxHighlights) : hs;
     if (shown.length > 0) {
-      const items = shown.map((h) => c.text("highlight", "highlight", 1, highlightText(c, h), h.id));
+      const items = shown.map((h) => {
+        const item = c.text("highlight", "highlight", 1, highlightText(c, h), h.id);
+        item.paperId = h.paperId;
+        return item;
+      });
       if (shown.length < hs.length) items.push(moreItem(c, 1, hs.length - shown.length, "highlight", null));
       root.children.push(makeGroup(c, hub.id, "highlights", CANVAS_COPY.groupHighlights, "highlight", 1, items));
     }
@@ -2206,6 +2656,13 @@ function render(c, root) {
   const emitItem = (item, x, y) => {
     var _a2, _b2;
     const color2 = colorFor(c, item.styleKind, item.level);
+    const paperCollege = {
+      kind: item.kind,
+      ...item.entityId ? { entityId: item.entityId } : {},
+      ...item.paperId ? { paperId: item.paperId } : {},
+      ...item.paperPath ? { paperPath: item.paperPath } : {},
+      ...item.notePath ? { notePath: item.notePath } : {}
+    };
     const base = {
       id: item.id,
       x: round(x),
@@ -2213,7 +2670,7 @@ function render(c, root) {
       width: item.width,
       height: item.height,
       ...color2 ? { color: color2 } : {},
-      paperCollege: item.entityId ? { kind: item.kind, entityId: item.entityId } : { kind: item.kind }
+      paperCollege
     };
     const node = item.type === "file" ? { ...base, type: "file", file: (_a2 = item.file) != null ? _a2 : "" } : { ...base, type: "text", text: (_b2 = item.text) != null ? _b2 : "" };
     nodes.push(node);
@@ -2251,7 +2708,7 @@ function render(c, root) {
   }
   const edges = [];
   const seen = /* @__PURE__ */ new Set();
-  const connect = (from, to, kind) => {
+  const connect = (from, to, kind, meta) => {
     if (from === to) return;
     const a = rects.get(from);
     const b = rects.get(to);
@@ -2270,11 +2727,12 @@ function render(c, root) {
       toSide,
       fromEnd: "none",
       toEnd: p.connections.arrow === "end" ? "arrow" : "none",
-      ...color2 ? { color: color2 } : {}
+      ...color2 ? { color: color2 } : {},
+      ...meta ? { paperCollege: meta } : {}
     });
   };
   for (const t of order) {
-    for (const child of t.children) connect(t.id, child.id, "tree");
+    for (const child of t.children) connect(t.id, child.id, "tree", child.edgeMeta);
   }
   if (p.connections.siblings) {
     for (const t of order) {
@@ -2297,10 +2755,23 @@ function render(c, root) {
     }
     for (const item of allItems) {
       if (item.kind === "term" && item.paperIds) {
-        for (const pid of item.paperIds) for (const target of (_e = paperNodes.get(pid)) != null ? _e : []) connect(item.id, target, "other");
+        for (const pid of item.paperIds) {
+          for (const target of (_e = paperNodes.get(pid)) != null ? _e : []) {
+            connect(item.id, target, "other", { kind: "reference", targetPaperId: pid });
+          }
+        }
       }
       if (item.kind === "paper" && item.addedFrom) {
-        for (const target of (_f = paperNodes.get(item.addedFrom)) != null ? _f : []) connect(item.id, target, "other");
+        const sourcePaper = c.lib.paperById.get(item.addedFrom);
+        const edgeMeta = {
+          kind: "cite-add",
+          sourcePaperId: item.addedFrom,
+          ...item.entityId ? { targetPaperId: item.entityId } : {},
+          ...sourcePaper ? { sourceTitle: sourcePaper.title } : {}
+        };
+        for (const target of (_f = paperNodes.get(item.addedFrom)) != null ? _f : []) {
+          connect(item.id, target, "other", edgeMeta);
+        }
       }
     }
   }
@@ -2359,7 +2830,7 @@ function folderRelativePath(vaultPath, folder) {
   return p.startsWith(`${f}/`) ? p.slice(f.length + 1) : null;
 }
 function isGeneratedCanvasFile(vaultPath, folder, manifest) {
-  if (!vaultPath.endsWith(".canvas")) return false;
+  if (!vaultPath.endsWith(".pcanvas") && !vaultPath.endsWith(".canvas")) return false;
   const rel = folderRelativePath(vaultPath, folder);
   if (rel === null) return false;
   if (manifest && manifest.folder === folder && manifest.paths.includes(rel)) return true;
@@ -2381,12 +2852,12 @@ function parseGeneratedCanvas(text) {
   }
 }
 function kindForFilePath(path) {
-  if (/^(Projects|Papers|Terms)\.canvas$/.test(path)) return "up";
-  if (/^Projects\/[^/]+\.canvas$/.test(path)) return "project";
-  if (/^Papers\/[^/]+\.md$/.test(path)) return "paper";
-  if (/^Papers\/(?:[^/]+\/)?[^/]+\.canvas$/.test(path)) return "paper";
+  if (/^(Projects|Papers|Terms)\.(pcanvas|canvas)$/.test(path)) return "up";
+  if (/^Projects\/[^/]+\.(pcanvas|canvas)$/.test(path)) return "project";
+  if (/^Papers\/[^/]+\.(paper|md)$/.test(path)) return "paper";
+  if (/^Papers\/(?:[^/]+\/)?[^/]+\.(pcanvas|canvas)$/.test(path)) return "paper";
   if (/^Glossary\/[^/]+\.md$/.test(path)) return "term";
-  if (/^Terms\/[^/]+\.canvas$/.test(path)) return "term";
+  if (/^Terms\/[^/]+\.(pcanvas|canvas)$/.test(path)) return "term";
   return null;
 }
 function documentNodeKind(node) {
@@ -2410,7 +2881,7 @@ function geometryFromStyle(style) {
 function basename(path) {
   var _a;
   const last = (_a = path.split("/").pop()) != null ? _a : path;
-  return last.replace(/\.(md|canvas)$/, "");
+  return last.replace(/\.(md|canvas|paper|pcanvas)$/, "");
 }
 function buildKindIndex(document2) {
   const byGeometry = /* @__PURE__ */ new Map();
@@ -2680,10 +3151,14 @@ function paletteVars(theme) {
 function kindSelector(kind) {
   return `.${CANVAS_SCOPE_CLASS} .canvas-node[${KIND_MARKER_ATTR}="${kind}"], .${CANVAS_SCOPE_CLASS} .canvas-node:has(.${KIND_MARKER_CLASS}[${KIND_MARKER_ATTR}="${kind}"])`;
 }
+function pcanvasKindSelector(kind) {
+  return `.${CANVAS_SCOPE_CLASS}.pcanvas-view .pcanvas-node[${KIND_MARKER_ATTR}="${kind}"]`;
+}
 function baseCanvasCss() {
   const scope = `.${CANVAS_SCOPE_CLASS}`;
   const rules = KINDS.map(
-    (k) => `${kindSelector(k)} {
+    (k) => `${kindSelector(k)},
+${pcanvasKindSelector(k)} {
   --paper-canvas-kind-color: var(--paper-canvas-${k});
 }`
   ).join("\n");
@@ -2817,7 +3292,8 @@ var PRESETS = [
   define("library-radial", {
     layout: { algorithm: "radial", siblingGap: 56, levelGap: 140 },
     connections: { arrow: "none", sides: "nearest" },
-    css: css(`${S} .canvas-node-container {
+    css: css(`${S} .canvas-node-container,
+${S}.pcanvas-view .pcanvas-node {
   border-width: 2px;
 }`)
   }),
@@ -2825,7 +3301,8 @@ var PRESETS = [
     structure: { depth: 2, emit: { overview: true, project: false, paper: true, term: false }, unassigned: "bucket" },
     layout: { algorithm: "columns", siblingGap: 40, levelGap: 64 },
     connections: { arrow: "none" },
-    css: css(`${kindSelector("project")} .canvas-node-container {
+    css: css(`${kindSelector("project")} .canvas-node-container,
+${pcanvasKindSelector("project")} {
   border-width: 3px;
 }`)
   }),
@@ -2892,7 +3369,8 @@ var PRESETS = [
 .theme-dark ${S} {
   --paper-canvas-hub: #f59e0b;
 }
-${kindSelector("highlight")} .canvas-node-content {
+${kindSelector("highlight")} .canvas-node-content,
+${pcanvasKindSelector("highlight")} .pcanvas-node-body {
   font-family: var(--font-text-theme, serif);
   font-style: italic;
 }`)
@@ -2910,7 +3388,8 @@ ${kindSelector("highlight")} .canvas-node-content {
 .theme-dark ${S} {
   --paper-canvas-hub: #93c5fd;
 }
-${kindSelector("term")} .canvas-node-container {
+${kindSelector("term")} .canvas-node-container,
+${pcanvasKindSelector("term")} {
   border-radius: 999px;
 }`)
   }),
@@ -2918,10 +3397,10 @@ ${kindSelector("term")} .canvas-node-container {
     structure: { root: "paper", depth: 2, emit: { overview: true, project: false, paper: true, term: false }, unassigned: "root" },
     grouping: { terms: "hidden", highlights: "separate", notes: "hidden", maxHighlights: 40 },
     layout: { algorithm: "tree-LR", groupColumns: 4, siblingGap: 40, levelGap: 120, sizes: { highlight: size(260, 300, 96, 220) } },
-    look: { highlightText: "page", kindColors: { hub: "#d97706", highlight: "#f59e0b" } },
+    look: { highlightText: "page", kindColors: { hub: "#d97706", highlight: "#d97706" } },
     css: css(`.theme-light ${S} {
   --paper-canvas-hub: #d97706;
-  --paper-canvas-highlight: #f59e0b;
+  --paper-canvas-highlight: #d97706;
 }
 .theme-dark ${S} {
   --paper-canvas-hub: #fbbf24;
@@ -2934,7 +3413,8 @@ ${kindSelector("term")} .canvas-node-container {
     layout: { algorithm: "radial", siblingGap: 64, levelGap: 160 },
     connections: { backlinks: true, arrow: "none", sides: "nearest" },
     look: { colorMode: "level", levelColors: ["#4f46e5", "#7c3aed", "#737373", "#2563eb"] },
-    css: css(`${S} .canvas-edges path.canvas-display-path {
+    css: css(`${S} .canvas-edges path.canvas-display-path,
+${S}.pcanvas-view .pcanvas-edge-stroke {
   stroke-opacity: 0.6;
 }`)
   }),
@@ -2948,6 +3428,11 @@ ${kindSelector("term")} .canvas-node-container {
     css: css(`${S} .canvas-node-container {
   border-color: var(--background-modifier-border) !important;
   background-color: transparent !important;
+  box-shadow: none;
+}
+${S}.pcanvas-view .pcanvas-node {
+  border-color: var(--paper-border-default);
+  background-color: transparent;
   box-shadow: none;
 }`)
   }),
@@ -2970,7 +3455,8 @@ ${kindSelector("term")} .canvas-node-container {
 .theme-dark ${S} {
   --paper-canvas-term: #2dd4bf;
 }
-${S} .canvas-node-content {
+${S} .canvas-node-content,
+${S}.pcanvas-view .pcanvas-node-inner {
   font-size: 1.05em;
 }`)
   }),
@@ -2981,10 +3467,12 @@ ${S} .canvas-node-content {
     connections: { arrow: "none" },
     look: { kindColors: { project: "#4f46e5", paper: "#737373" } },
     files: { paperNode: "text" },
-    css: css(`${kindSelector("project")} .canvas-node-container {
+    css: css(`${kindSelector("project")} .canvas-node-container,
+${pcanvasKindSelector("project")} {
   border-width: 0 0 4px 0;
 }
-${kindSelector("paper")} .canvas-node-container {
+${kindSelector("paper")} .canvas-node-container,
+${pcanvasKindSelector("paper")} {
   border-radius: 6px;
 }`)
   }),
@@ -2994,7 +3482,8 @@ ${kindSelector("paper")} .canvas-node-container {
     layout: { algorithm: "tree-TB", siblingGap: 40, levelGap: 140 },
     connections: { siblings: true, arrow: "end" },
     look: { colorMode: "level", levelColors: ["#4f46e5", "#2563eb", "#737373", "#0d9488"], termText: "term" },
-    css: css(`${kindSelector("term")} .canvas-node-container {
+    css: css(`${kindSelector("term")} .canvas-node-container,
+${pcanvasKindSelector("term")} {
   border-width: 2px;
 }`)
   }),
@@ -3034,7 +3523,8 @@ ${kindSelector("paper")} .canvas-node-container {
     },
     connections: { arrow: "none" },
     look: { termText: "term", highlightText: "text" },
-    css: css(`${S} .canvas-node-content {
+    css: css(`${S} .canvas-node-content,
+${S}.pcanvas-view .pcanvas-node-inner {
   font-size: 0.85em;
 }`)
   })
@@ -3449,8 +3939,8 @@ function animationFrameAt(from, to, elapsedMs, durationMs = ZOOM_ANIMATION_MS) {
   if (durationMs <= 0 || elapsedMs >= durationMs) return { ...to };
   return interpolateViewport(from, to, easeInOutCubic(Math.max(0, elapsedMs) / durationMs));
 }
-function shouldAnimate(settingOn, prefersReducedMotion) {
-  return settingOn && !prefersReducedMotion;
+function shouldAnimate(settingOn, prefersReducedMotion2) {
+  return settingOn && !prefersReducedMotion2;
 }
 var DOUBLE_PRESS_MS = 500;
 function isRepeatPress(previous, target, time, windowMs = DOUBLE_PRESS_MS) {
@@ -3927,7 +4417,7 @@ function isAllowedVaultPath(relativePath) {
   if (lower.endsWith(".pdf") || lower.includes(".pdf/") || lower.includes("/.pdf")) {
     return false;
   }
-  return lower.endsWith(".md") || lower.endsWith(".canvas");
+  return lower.endsWith(".md") || lower.endsWith(".canvas") || lower.endsWith(".paper") || lower.endsWith(".pcanvas");
 }
 function isJsonCanvas(value) {
   if (!value || typeof value !== "object") {
@@ -3935,6 +4425,329 @@ function isJsonCanvas(value) {
   }
   const record = value;
   return Array.isArray(record.nodes) && Array.isArray(record.edges);
+}
+function isPaperFileDocument(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  const record = value;
+  if (record.schemaVersion !== 1 || record.source !== "paper.college") {
+    return false;
+  }
+  if (typeof record.paperId !== "string" || record.paperId.trim().length === 0) {
+    return false;
+  }
+  if (hasRealHazard(record) || scanValue(record, "papers").length > 0) {
+    return false;
+  }
+  return true;
+}
+
+// src/paper-file.ts
+var PAPER_FILE_SCHEMA_VERSION = 1;
+var PAPER_FILE_SOURCE = "paper.college";
+function compareCodeUnits(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+function isFiniteNumber2(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+function nullableString2(value) {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+function nullableTrimmedString(value) {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+function lookupNotePath(termNotePaths, termId) {
+  if (!termNotePaths) {
+    return null;
+  }
+  if (termNotePaths instanceof Map) {
+    const value2 = termNotePaths.get(termId);
+    return typeof value2 === "string" && value2.length > 0 ? value2 : null;
+  }
+  const value = termNotePaths[termId];
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+function sortAbbreviations(list) {
+  return list.slice().sort(
+    (a, b) => compareCodeUnits(a.abbr.toLowerCase(), b.abbr.toLowerCase()) || compareCodeUnits(a.abbr, b.abbr) || a.page - b.page || compareCodeUnits(a.full, b.full)
+  );
+}
+function sortHighlights2(list) {
+  return list.slice().sort(
+    (a, b) => {
+      var _a, _b, _c, _d;
+      return ((_a = a.pageNumber) != null ? _a : Number.MAX_SAFE_INTEGER) - ((_b = b.pageNumber) != null ? _b : Number.MAX_SAFE_INTEGER) || compareCodeUnits((_c = a.createdAt) != null ? _c : "", (_d = b.createdAt) != null ? _d : "") || compareCodeUnits(a.id, b.id);
+    }
+  );
+}
+function sortGlossaryTerms(list) {
+  return list.slice().sort(
+    (a, b) => compareCodeUnits(a.normalizedTerm, b.normalizedTerm) || compareCodeUnits(a.term.toLowerCase(), b.term.toLowerCase()) || compareCodeUnits(a.id, b.id)
+  );
+}
+function sortFigures(list) {
+  return list.slice().sort(
+    (a, b) => a.pageNumber - b.pageNumber || compareCodeUnits(a.id, b.id)
+  );
+}
+function toPaperFileHighlight(input) {
+  if ("selected_text" in input) {
+    return {
+      id: input.id,
+      selectedText: input.selected_text,
+      pageNumber: isFiniteNumber2(input.page_number) && Number.isInteger(input.page_number) && input.page_number >= 1 ? input.page_number : null,
+      contextBefore: nullableString2(input.context_before),
+      contextAfter: nullableString2(input.context_after),
+      position: normalizeHighlightPosition(input.position),
+      createdAt: nullableString2(input.created_at)
+    };
+  }
+  return {
+    id: input.id,
+    selectedText: input.selectedText,
+    pageNumber: isFiniteNumber2(input.pageNumber) && Number.isInteger(input.pageNumber) && input.pageNumber >= 1 ? input.pageNumber : null,
+    contextBefore: nullableString2(input.contextBefore),
+    contextAfter: nullableString2(input.contextAfter),
+    position: normalizeHighlightPosition(input.position),
+    createdAt: nullableString2(input.createdAt)
+  };
+}
+function toPaperFileGlossaryTerm(input, notePath) {
+  var _a, _b, _c;
+  if ("normalized_term" in input) {
+    return {
+      id: input.id,
+      term: input.term,
+      explanation: input.explanation,
+      tags: Array.isArray(input.tags) ? input.tags.map((tag) => String(tag)) : [],
+      rating: isFiniteNumber2(input.rating) ? input.rating : null,
+      normalizedTerm: input.normalized_term,
+      highlightId: nullableString2(input.highlight_id),
+      createdAt: (_a = input.created_at) != null ? _a : "",
+      notePath: notePath != null ? notePath : null
+    };
+  }
+  return {
+    id: input.id,
+    term: input.term,
+    explanation: input.explanation,
+    tags: Array.isArray(input.tags) ? input.tags.map((tag) => String(tag)) : [],
+    rating: isFiniteNumber2(input.rating) ? input.rating : null,
+    normalizedTerm: input.normalizedTerm,
+    highlightId: nullableString2(input.highlightId),
+    createdAt: (_b = input.createdAt) != null ? _b : "",
+    notePath: notePath !== void 0 ? notePath : (_c = input.notePath) != null ? _c : null
+  };
+}
+function buildPaperFileDocument(input) {
+  var _a, _b, _c, _d, _e, _f;
+  const { paper } = input;
+  const title = ((_a = paper.title) == null ? void 0 : _a.trim()) || PLUGIN_COPY.pickerUntitled;
+  const addedFromPaperId = nullableTrimmedString(paper.added_from_paper_id);
+  const origin = (_b = input.origin) != null ? _b : DEFAULT_BASE_URL;
+  const abbreviations = [];
+  for (const abbr of (_c = paper.abbreviations) != null ? _c : []) {
+    if (typeof abbr.abbr === "string" && abbr.abbr.trim().length > 0 && typeof abbr.full === "string" && abbr.full.trim().length > 0 && isFiniteNumber2(abbr.page) && Number.isInteger(abbr.page) && abbr.page >= 1) {
+      abbreviations.push({ abbr: abbr.abbr, full: abbr.full, page: abbr.page });
+    }
+  }
+  const seenHighlights = /* @__PURE__ */ new Set();
+  const highlights = [];
+  for (const h of (_d = input.highlights) != null ? _d : []) {
+    if (!h || !h.id || h.paper_id !== paper.id || seenHighlights.has(h.id)) {
+      continue;
+    }
+    seenHighlights.add(h.id);
+    highlights.push(toPaperFileHighlight(h));
+  }
+  const seenTerms = /* @__PURE__ */ new Set();
+  const glossaryTerms = [];
+  for (const t of (_e = input.glossaryTerms) != null ? _e : []) {
+    if (!t || !t.id || t.paper_id !== paper.id || seenTerms.has(t.id)) {
+      continue;
+    }
+    seenTerms.add(t.id);
+    glossaryTerms.push(
+      toPaperFileGlossaryTerm(t, lookupNotePath(input.termNotePaths, t.id))
+    );
+  }
+  const seenFigures = /* @__PURE__ */ new Set();
+  const figures = [];
+  for (const placed of (_f = input.figures) != null ? _f : []) {
+    if (!placed || !placed.figure || !placed.figure.id || placed.figure.paper_id !== paper.id || !placed.path || seenFigures.has(placed.figure.id)) {
+      continue;
+    }
+    if (!isFiniteNumber2(placed.figure.page_number) || !Number.isInteger(placed.figure.page_number) || placed.figure.page_number < 1) {
+      continue;
+    }
+    seenFigures.add(placed.figure.id);
+    figures.push({
+      id: placed.figure.id,
+      pageNumber: placed.figure.page_number,
+      label: nullableTrimmedString(placed.figure.label),
+      caption: nullableTrimmedString(placed.figure.caption),
+      note: nullableTrimmedString(placed.figure.note),
+      imagePath: placed.path
+    });
+  }
+  return {
+    schemaVersion: PAPER_FILE_SCHEMA_VERSION,
+    source: PAPER_FILE_SOURCE,
+    paperId: paper.id,
+    title,
+    addedFromPaperId,
+    libraryUrl: libraryUrl(origin, paper.id),
+    abbreviations: sortAbbreviations(abbreviations),
+    highlights: sortHighlights2(highlights),
+    glossaryTerms: sortGlossaryTerms(glossaryTerms),
+    figures: sortFigures(figures)
+  };
+}
+function serializePaperFile(doc) {
+  return `${JSON.stringify(doc, null, 2)}
+`;
+}
+function parsePaperFile(raw) {
+  var _a, _b;
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+  if (!isPaperFileDocument(parsed)) {
+    return null;
+  }
+  const record = parsed;
+  const paperId = record.paperId.trim();
+  const title = (_a = nullableTrimmedString(record.title)) != null ? _a : PLUGIN_COPY.pickerUntitled;
+  const addedFromPaperId = nullableTrimmedString(record.addedFromPaperId);
+  const resolvedLibraryUrl = (_b = nullableTrimmedString(record.libraryUrl)) != null ? _b : libraryUrl(DEFAULT_BASE_URL, paperId);
+  const abbreviations = [];
+  if (Array.isArray(record.abbreviations)) {
+    for (const item of record.abbreviations) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const a = item;
+      if (typeof a.abbr === "string" && a.abbr.trim().length > 0 && typeof a.full === "string" && a.full.trim().length > 0 && isFiniteNumber2(a.page) && Number.isInteger(a.page) && a.page >= 1) {
+        abbreviations.push({ abbr: a.abbr, full: a.full, page: a.page });
+      }
+    }
+  }
+  const highlights = [];
+  if (Array.isArray(record.highlights)) {
+    const seen = /* @__PURE__ */ new Set();
+    for (const item of record.highlights) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const h = item;
+      if (typeof h.id !== "string" || h.id.length === 0 || seen.has(h.id)) continue;
+      seen.add(h.id);
+      highlights.push({
+        id: h.id,
+        selectedText: typeof h.selectedText === "string" ? h.selectedText : "",
+        pageNumber: isFiniteNumber2(h.pageNumber) && Number.isInteger(h.pageNumber) && h.pageNumber >= 1 ? h.pageNumber : null,
+        contextBefore: nullableString2(h.contextBefore),
+        contextAfter: nullableString2(h.contextAfter),
+        position: normalizeHighlightPosition(h.position),
+        createdAt: nullableString2(h.createdAt)
+      });
+    }
+  }
+  const glossaryTerms = [];
+  if (Array.isArray(record.glossaryTerms)) {
+    const seen = /* @__PURE__ */ new Set();
+    for (const item of record.glossaryTerms) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const t = item;
+      if (typeof t.id !== "string" || t.id.length === 0 || seen.has(t.id)) continue;
+      seen.add(t.id);
+      glossaryTerms.push({
+        id: t.id,
+        term: typeof t.term === "string" ? t.term : "",
+        explanation: typeof t.explanation === "string" ? t.explanation : "",
+        tags: Array.isArray(t.tags) ? t.tags.map((tag) => String(tag)) : [],
+        rating: isFiniteNumber2(t.rating) ? t.rating : null,
+        normalizedTerm: typeof t.normalizedTerm === "string" ? t.normalizedTerm : "",
+        highlightId: nullableString2(t.highlightId),
+        createdAt: typeof t.createdAt === "string" ? t.createdAt : "",
+        notePath: nullableString2(t.notePath)
+      });
+    }
+  }
+  const figures = [];
+  if (Array.isArray(record.figures)) {
+    const seen = /* @__PURE__ */ new Set();
+    for (const item of record.figures) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const f = item;
+      if (typeof f.id !== "string" || f.id.length === 0 || seen.has(f.id) || !isFiniteNumber2(f.pageNumber) || !Number.isInteger(f.pageNumber) || f.pageNumber < 1 || typeof f.imagePath !== "string" || f.imagePath.trim().length === 0) {
+        continue;
+      }
+      seen.add(f.id);
+      figures.push({
+        id: f.id,
+        pageNumber: f.pageNumber,
+        label: nullableTrimmedString(f.label),
+        caption: nullableTrimmedString(f.caption),
+        note: nullableTrimmedString(f.note),
+        imagePath: f.imagePath
+      });
+    }
+  }
+  return {
+    schemaVersion: PAPER_FILE_SCHEMA_VERSION,
+    source: PAPER_FILE_SOURCE,
+    paperId,
+    title,
+    addedFromPaperId,
+    libraryUrl: resolvedLibraryUrl,
+    abbreviations,
+    highlights,
+    glossaryTerms,
+    figures
+  };
+}
+function isPaperFileContent(raw) {
+  return parsePaperFile(raw) !== null;
+}
+function addHighlightToPaperFile(doc, highlight) {
+  const next = toPaperFileHighlight(highlight);
+  const filtered = doc.highlights.filter((h) => h.id !== next.id);
+  return {
+    ...doc,
+    highlights: sortHighlights2([...filtered, next])
+  };
+}
+function removeHighlightFromPaperFile(doc, highlightId) {
+  return {
+    ...doc,
+    highlights: doc.highlights.filter((h) => h.id !== highlightId),
+    glossaryTerms: doc.glossaryTerms.map(
+      (t) => t.highlightId === highlightId ? { ...t, highlightId: null } : t
+    )
+  };
+}
+function upsertExplanationInPaperFile(doc, highlight, term, notePath) {
+  var _a;
+  const withHighlight = addHighlightToPaperFile(doc, highlight);
+  const incomingNormalized = "normalized_term" in term ? term.normalized_term : term.normalizedTerm;
+  const existing = withHighlight.glossaryTerms.find(
+    (t) => t.id === term.id || incomingNormalized.length > 0 && t.normalizedTerm === incomingNormalized
+  );
+  const resolvedNotePath = notePath !== void 0 ? notePath : (_a = existing == null ? void 0 : existing.notePath) != null ? _a : null;
+  const nextTerm = toPaperFileGlossaryTerm(term, resolvedNotePath);
+  const remaining = withHighlight.glossaryTerms.filter(
+    (t) => t.id !== nextTerm.id && !(nextTerm.normalizedTerm.length > 0 && t.normalizedTerm === nextTerm.normalizedTerm)
+  );
+  return {
+    ...withHighlight,
+    glossaryTerms: sortGlossaryTerms([...remaining, nextTerm])
+  };
 }
 
 // src/sync-apply.ts
@@ -3956,19 +4769,23 @@ function previewCanvases(payload, preset, opts = {}) {
   });
 }
 function isPluginOwnedContent(path, content) {
-  if (!path.toLowerCase().endsWith(".canvas")) {
-    return hasPaperSyncMarker(content);
+  const lower = path.toLowerCase();
+  if (lower.endsWith(".paper")) {
+    return isPaperFileContent(content);
   }
-  try {
-    const parsed = JSON.parse(content);
-    if (!parsed || typeof parsed !== "object") {
+  if (lower.endsWith(".canvas") || lower.endsWith(".pcanvas")) {
+    try {
+      const parsed = JSON.parse(content);
+      if (!parsed || typeof parsed !== "object") {
+        return false;
+      }
+      const meta = parsed.paperCollege;
+      return !!meta && typeof meta === "object" && meta.source === "paper.college";
+    } catch (e) {
       return false;
     }
-    const meta = parsed.paperCollege;
-    return !!meta && typeof meta === "object" && meta.source === "paper.college";
-  } catch (e) {
-    return false;
   }
+  return hasPaperSyncMarker(content);
 }
 function normalizeFolderName(raw) {
   const trimmed = raw.trim().replace(/^\/+|\/+$/g, "");
@@ -3988,10 +4805,9 @@ function buildApplyPlan(payload, folderRaw, options = {}) {
   const emptyGlossary = terms.length === 0;
   const usedTermNames = /* @__PURE__ */ new Set();
   const usedPaperNames = /* @__PURE__ */ new Set();
-  const termPaths = /* @__PURE__ */ new Map();
-  const highlightsById = new Map(
-    (Array.isArray(payload.highlights) ? payload.highlights : []).map((h) => [h.id, h])
-  );
+  const termNotePaths = /* @__PURE__ */ new Map();
+  const highlights = Array.isArray(payload.highlights) ? payload.highlights : [];
+  const highlightsById = new Map(highlights.map((h) => [h.id, h]));
   const paperTitles = new Map(papers.map((p) => [p.id, p.title]));
   if (!glossaryAborted) {
     for (const term of terms) {
@@ -4001,10 +4817,7 @@ function buildApplyPlan(payload, folderRaw, options = {}) {
       });
       if (write) {
         writes.push(write);
-        termPaths.set(term.id, {
-          term: term.term,
-          path: write.relativePath
-        });
+        termNotePaths.set(term.id, write.relativePath);
       }
     }
     if (emptyGlossary) {
@@ -4026,14 +4839,16 @@ function buildApplyPlan(payload, folderRaw, options = {}) {
       list.push(placed);
       figuresByPaper.set(placed.figure.paper_id, list);
     }
+    const highlightsForPaper = (paperId) => highlights.filter((h) => h.paper_id === paperId);
     for (const paper of papers) {
-      const linked = ((_d = termsByPaper.get(paper.id)) != null ? _d : []).map((term) => termPaths.get(term.id)).filter((item) => Boolean(item));
       const write = planPaperWrite(
         folder,
         paper,
-        linked,
+        (_d = termsByPaper.get(paper.id)) != null ? _d : [],
+        termNotePaths,
         usedPaperNames,
         (_e = figuresByPaper.get(paper.id)) != null ? _e : [],
+        highlightsForPaper(paper.id),
         options.origin
       );
       if (write) {
@@ -4075,9 +4890,18 @@ function buildApplyPlan(payload, folderRaw, options = {}) {
   };
 }
 function rewriteFileNodePaths(document2, folder) {
-  const nodes = document2.nodes.map(
-    (node) => node.type === "file" ? { ...node, file: `${folder}/${node.file}` } : node
-  );
+  const nodes = document2.nodes.map((node) => {
+    const meta = node.paperCollege;
+    const nextMeta = meta && (meta.paperPath || meta.notePath) ? {
+      ...meta,
+      ...meta.paperPath ? { paperPath: `${folder}/${meta.paperPath}` } : {},
+      ...meta.notePath ? { notePath: `${folder}/${meta.notePath}` } : {}
+    } : meta;
+    if (node.type === "file") {
+      return { ...node, file: `${folder}/${node.file}`, paperCollege: nextMeta };
+    }
+    return nextMeta !== meta ? { ...node, paperCollege: nextMeta } : node;
+  });
   return { ...document2, nodes };
 }
 function planGlossaryWrite(folder, term, used, source) {
@@ -4092,17 +4916,25 @@ function planGlossaryWrite(folder, term, used, source) {
     kind: "glossary"
   };
 }
-function planPaperWrite(folder, paper, linked, used, figures, baseUrl) {
+function planPaperWrite(folder, paper, paperTerms, termNotePaths, used, figures, highlights, origin) {
   var _a;
   const title = ((_a = paper.title) == null ? void 0 : _a.trim()) || PLUGIN_COPY.pickerUntitled;
   const basename2 = uniqueBasename(title, paper.id, used);
-  const relativePath = joinVaultPath(folder, PAPERS_DIR2, `${basename2}.md`);
+  const relativePath = joinVaultPath(folder, PAPERS_DIR2, `${basename2}.paper`);
   if (!isAllowedVaultPath(relativePath)) {
     return null;
   }
+  const doc = buildPaperFileDocument({
+    paper,
+    highlights,
+    glossaryTerms: paperTerms,
+    termNotePaths,
+    figures,
+    origin
+  });
   return {
     relativePath,
-    content: paperStubMarkdown(paper, linked, figures, baseUrl),
+    content: serializePaperFile(doc),
     kind: "paper"
   };
 }
@@ -4131,11 +4963,6 @@ async function applyPlan(vault, plan, options = {}) {
   };
   try {
     await ensureFolderTree(vault, plan.folder);
-    const legacyPath = joinVaultPath(plan.folder, LEGACY_CANVAS_FILENAME);
-    const legacyContent = await vault.read(legacyPath);
-    if (legacyContent !== null && legacyContent !== "" && (hasPaperSyncMarker(legacyContent) || isPluginOwnedContent(legacyPath, legacyContent))) {
-      await vault.writeAtomic(legacyPath, "");
-    }
   } catch (error) {
     const message = error instanceof Error ? error.message : PLUGIN_COPY.folderError;
     result.folderError = message;
@@ -4164,6 +4991,9 @@ async function applyPlan(vault, plan, options = {}) {
       markKindFailed(result, write.kind);
     }
   }
+  if (!plan.papersAborted) {
+    await cleanupStalePapers(vault, plan, result);
+  }
   if (!plan.canvasAborted) {
     result.canvasManifest = await cleanupStaleCanvases(vault, plan, result, (_a = options.manifest) != null ? _a : null);
   }
@@ -4191,8 +5021,15 @@ async function cleanupStaleCanvases(vault, plan, result, manifest) {
     }
   }
   const candidates = new Set(previous != null ? previous : await existingCanvasPaths(vault, folder));
+  if (previous !== null) {
+    for (const p of await existingCanvasPaths(vault, folder)) {
+      if (p.toLowerCase().endsWith(".canvas")) {
+        candidates.add(p);
+      }
+    }
+  }
   const emptiedParents = /* @__PURE__ */ new Set();
-  for (const path of Array.from(candidates).sort(compareCodeUnits)) {
+  for (const path of Array.from(candidates).sort(compareCodeUnits2)) {
     if (current.has(path) || !isGeneratedCanvasPath(path)) {
       continue;
     }
@@ -4212,7 +5049,16 @@ async function cleanupStaleCanvases(vault, plan, result, manifest) {
       keep.add(path);
     }
   }
-  for (const parent of Array.from(emptiedParents).sort(compareCodeUnits).reverse()) {
+  const legacyMindmapPath = joinVaultPath(folder, LEGACY_CANVAS_FILENAME);
+  const legacyMindmapContent = await vault.read(legacyMindmapPath);
+  if (legacyMindmapContent !== null && isPluginOwnedContent(legacyMindmapPath, legacyMindmapContent)) {
+    try {
+      await vault.remove(legacyMindmapPath);
+      result.removed.push(legacyMindmapPath);
+    } catch (e) {
+    }
+  }
+  for (const parent of Array.from(emptiedParents).sort(compareCodeUnits2).reverse()) {
     const full = joinVaultPath(folder, parent);
     const children = await vault.children(full);
     if (children !== null && children.length === 0) {
@@ -4222,10 +5068,50 @@ async function cleanupStaleCanvases(vault, plan, result, manifest) {
       }
     }
   }
-  return { folder, paths: Array.from(keep).sort(compareCodeUnits) };
+  return { folder, paths: Array.from(keep).sort(compareCodeUnits2) };
+}
+async function cleanupStalePapers(vault, plan, result) {
+  var _a;
+  const papersDir = joinVaultPath(plan.folder, PAPERS_DIR2);
+  const children = await vault.children(papersDir);
+  if (!children) {
+    return;
+  }
+  const currentPaperPaths = new Set(
+    plan.writes.filter((w) => w.kind === "paper").map((w) => w.relativePath)
+  );
+  for (const child of [...children].sort(compareCodeUnits2)) {
+    const name = (_a = child.split("/").pop()) != null ? _a : "";
+    const lower = name.toLowerCase();
+    if (currentPaperPaths.has(child)) {
+      continue;
+    }
+    if (lower.endsWith(".md")) {
+      const content = await vault.read(child);
+      if (content === null || !hasPaperSyncMarker(content)) {
+        continue;
+      }
+      try {
+        await vault.remove(child);
+        result.removed.push(child);
+      } catch (e) {
+      }
+    } else if (lower.endsWith(".paper")) {
+      const content = await vault.read(child);
+      if (content === null || !isPaperFileContent(content)) {
+        continue;
+      }
+      try {
+        await vault.remove(child);
+        result.removed.push(child);
+      } catch (e) {
+      }
+    }
+  }
 }
 async function existingCanvasPaths(vault, folder) {
   const out = new Set(Object.values(OVERVIEW_PATHS));
+  for (const legacy of Object.values(LEGACY_OVERVIEW_PATHS)) out.add(legacy);
   const walk = async (relative, depth) => {
     var _a;
     const children = await vault.children(joinVaultPath(folder, relative));
@@ -4234,8 +5120,9 @@ async function existingCanvasPaths(vault, folder) {
     }
     for (const child of children) {
       const name = (_a = child.split("/").pop()) != null ? _a : "";
+      const lower = name.toLowerCase();
       const rel = `${relative}/${name}`;
-      if (name.toLowerCase().endsWith(".canvas")) {
+      if (lower.endsWith(".canvas") || lower.endsWith(".pcanvas")) {
         out.add(rel);
       } else if (depth > 0) {
         await walk(rel, depth - 1);
@@ -4247,7 +5134,7 @@ async function existingCanvasPaths(vault, folder) {
   await walk(TERMS_DIR, 0);
   return Array.from(out);
 }
-function compareCodeUnits(a, b) {
+function compareCodeUnits2(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 function markKindFailed(result, kind) {
@@ -4536,9 +5423,20 @@ async function syncFigures(vault, fetchImage, placements, previous, folderRaw) {
   return result;
 }
 
-// src/modals.ts
+// src/icons.ts
 var import_obsidian = require("obsidian");
-var ConfirmModal = class extends import_obsidian.Modal {
+var PAPER_CANVAS_ICON_ID = "paper-canvas";
+var PAPER_FILE_ICON_ID = "paper-file";
+var PAPER_CANVAS_ICON_SVG = '<svg viewBox="0 0 24 24" width="100" height="100" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="10" rx="2"/><circle cx="18" cy="6.5" r="2.5"/><rect x="13" y="14" width="8" height="7" rx="2"/><path d="M11 6.5h4.5"/><path d="M7 13v2.5a2 2 0 0 0 2 2h4"/></svg>';
+var PAPER_FILE_ICON_SVG = '<svg viewBox="0 0 24 24" width="100" height="100" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14.5 2.5V8H20"/><path d="M8 11h8"/><rect x="7.75" y="13.75" width="8.5" height="2.75" rx="1" fill="currentColor" fill-opacity="0.22"/><path d="M8 19h5.5"/></svg>';
+function registerPaperIcons() {
+  (0, import_obsidian.addIcon)(PAPER_CANVAS_ICON_ID, PAPER_CANVAS_ICON_SVG);
+  (0, import_obsidian.addIcon)(PAPER_FILE_ICON_ID, PAPER_FILE_ICON_SVG);
+}
+
+// src/modals.ts
+var import_obsidian2 = require("obsidian");
+var ConfirmModal = class extends import_obsidian2.Modal {
   constructor(app, options) {
     super(app);
     this.options = options;
@@ -4553,7 +5451,7 @@ var ConfirmModal = class extends import_obsidian.Modal {
     });
     const buttons = contentEl.createDiv({ cls: "paper-confirm-buttons" });
     let confirmed = false;
-    new import_obsidian.Setting(buttons).addButton((btn) => {
+    new import_obsidian2.Setting(buttons).addButton((btn) => {
       btn.setButtonText(PLUGIN_COPY.cancel);
       btn.setCta();
       btn.buttonEl.focus();
@@ -4576,25 +5474,25 @@ var ConfirmModal = class extends import_obsidian.Modal {
 };
 
 // src/obsidian-vault.ts
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
 var ObsidianVaultWriter = class {
   constructor(vault, fileManager) {
     this.vault = vault;
     this.fileManager = fileManager;
   }
   async exists(path) {
-    return this.vault.getAbstractFileByPath((0, import_obsidian2.normalizePath)(path)) != null;
+    return this.vault.getAbstractFileByPath((0, import_obsidian3.normalizePath)(path)) != null;
   }
   async isFile(path) {
-    const found = this.vault.getAbstractFileByPath((0, import_obsidian2.normalizePath)(path));
+    const found = this.vault.getAbstractFileByPath((0, import_obsidian3.normalizePath)(path));
     return found != null && "extension" in found;
   }
   async isFolder(path) {
-    const found = this.vault.getAbstractFileByPath((0, import_obsidian2.normalizePath)(path));
+    const found = this.vault.getAbstractFileByPath((0, import_obsidian3.normalizePath)(path));
     return found != null && !("extension" in found);
   }
   async read(path) {
-    const found = this.vault.getAbstractFileByPath((0, import_obsidian2.normalizePath)(path));
+    const found = this.vault.getAbstractFileByPath((0, import_obsidian3.normalizePath)(path));
     if (!found || !("extension" in found)) {
       return null;
     }
@@ -4605,7 +5503,7 @@ var ObsidianVaultWriter = class {
     }
   }
   async writeAtomic(path, content) {
-    const normalized = (0, import_obsidian2.normalizePath)(path);
+    const normalized = (0, import_obsidian3.normalizePath)(path);
     if (!isAllowedVaultPath(normalized)) {
       throw new Error("refusing to write a non-markdown/canvas path");
     }
@@ -4631,7 +5529,7 @@ var ObsidianVaultWriter = class {
     }
   }
   async writeBinary(path, data) {
-    const normalized = (0, import_obsidian2.normalizePath)(path);
+    const normalized = (0, import_obsidian3.normalizePath)(path);
     if (!normalized.toLowerCase().endsWith(".png")) {
       throw new Error("refusing to write a non-PNG binary");
     }
@@ -4643,18 +5541,18 @@ var ObsidianVaultWriter = class {
     }
   }
   async rename(from, to) {
-    const file = this.vault.getAbstractFileByPath((0, import_obsidian2.normalizePath)(from));
+    const file = this.vault.getAbstractFileByPath((0, import_obsidian3.normalizePath)(from));
     if (!file || !("extension" in file)) {
       throw new Error("rename source is not a file");
     }
-    await this.fileManager.renameFile(file, (0, import_obsidian2.normalizePath)(to));
+    await this.fileManager.renameFile(file, (0, import_obsidian3.normalizePath)(to));
   }
   async isEmptyFolder(path) {
-    const found = this.vault.getAbstractFileByPath((0, import_obsidian2.normalizePath)(path));
-    return found instanceof import_obsidian2.TFolder && found.children.length === 0;
+    const found = this.vault.getAbstractFileByPath((0, import_obsidian3.normalizePath)(path));
+    return found instanceof import_obsidian3.TFolder && found.children.length === 0;
   }
   async createFolder(path) {
-    const normalized = (0, import_obsidian2.normalizePath)(path);
+    const normalized = (0, import_obsidian3.normalizePath)(path);
     const existing = this.vault.getAbstractFileByPath(normalized);
     if (existing) {
       if ("extension" in existing) {
@@ -4665,19 +5563,19 @@ var ObsidianVaultWriter = class {
     await this.vault.createFolder(normalized);
   }
   async children(path) {
-    const found = this.vault.getAbstractFileByPath((0, import_obsidian2.normalizePath)(path));
-    if (!(found instanceof import_obsidian2.TFolder)) {
+    const found = this.vault.getAbstractFileByPath((0, import_obsidian3.normalizePath)(path));
+    if (!(found instanceof import_obsidian3.TFolder)) {
       return null;
     }
     return found.children.map((child) => child.path);
   }
   /** Moves to the user's configured trash (respects their deletion setting). */
   async remove(path) {
-    const found = this.vault.getAbstractFileByPath((0, import_obsidian2.normalizePath)(path));
+    const found = this.vault.getAbstractFileByPath((0, import_obsidian3.normalizePath)(path));
     if (!found) {
       return;
     }
-    if (found instanceof import_obsidian2.TFolder && found.children.length > 0) {
+    if (found instanceof import_obsidian3.TFolder && found.children.length > 0) {
       throw new Error("folder is not empty");
     }
     await this.fileManager.trashFile(found);
@@ -4767,8 +5665,8 @@ async function exchangePairingCode(fetchFn, baseUrl, code, vaultName) {
   };
 }
 
-// src/pdf-view.ts
-var import_obsidian4 = require("obsidian");
+// src/paper/paper-view.ts
+var import_obsidian5 = require("obsidian");
 
 // src/pdf-view-policy.ts
 var PDF_TOOLBAR_CONTROLS = [
@@ -4776,12 +5674,14 @@ var PDF_TOOLBAR_CONTROLS = [
   "title",
   "page",
   "zoom-out",
+  "zoom-level",
   "zoom-in",
+  "toggle-sidebar",
   "open-in-paper"
 ];
 
 // src/request.ts
-var import_obsidian3 = require("obsidian");
+var import_obsidian4 = require("obsidian");
 var obsidianFetch = async (input, init) => {
   var _a;
   const param = {
@@ -4795,7 +5695,7 @@ var obsidianFetch = async (input, init) => {
   if (typeof (init == null ? void 0 : init.body) === "string") {
     param.body = init.body;
   }
-  const response = await (0, import_obsidian3.requestUrl)(param);
+  const response = await (0, import_obsidian4.requestUrl)(param);
   const hasBody = response.status !== 204 && response.status !== 304;
   return new Response(hasBody ? response.arrayBuffer : null, {
     status: response.status,
@@ -4836,18 +5736,2265 @@ function plainHeaders(headers) {
   return result;
 }
 
-// src/pdf-view.ts
+// src/paper/paper-reader-motion.ts
+var PAPER_MOTION_MS = {
+  press: 80,
+  reveal: 150,
+  settle: 200,
+  jumpPulse: 600,
+  jumpFocusDwell: 1800,
+  jumpPendingTtl: 2e3,
+  copyDwell: 1600
+};
+function hostWindow(win) {
+  return win != null ? win : window;
+}
+function prefersReducedMotion(win) {
+  const w = hostWindow(win);
+  if (typeof w.matchMedia !== "function") {
+    return false;
+  }
+  try {
+    return w.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+  } catch (e) {
+    return false;
+  }
+}
+function flashHighlightGroup(stageEl, highlightId, win) {
+  var _a;
+  const w = hostWindow(win);
+  const escape = typeof ((_a = w.CSS) == null ? void 0 : _a.escape) === "function" ? w.CSS.escape : (value) => value.replace(/["\\]/g, "\\$&");
+  const selector = `.paper-highlight-rect[data-mark-id="${escape(highlightId)}"]`;
+  const fragments = Array.from(
+    stageEl.querySelectorAll(selector)
+  );
+  if (fragments.length === 0) {
+    return () => {
+    };
+  }
+  const reduced = prefersReducedMotion(w);
+  for (const el of fragments) {
+    el.classList.remove("is-flashing");
+    if (!reduced) {
+      void el.offsetWidth;
+    }
+    el.classList.add("paper-highlight-rect--focused");
+    if (!reduced) {
+      el.classList.add("is-flashing");
+    }
+  }
+  const pulseTimer = w.setTimeout(
+    () => {
+      for (const el of fragments) {
+        el.classList.remove("is-flashing");
+      }
+    },
+    reduced ? PAPER_MOTION_MS.jumpFocusDwell : PAPER_MOTION_MS.jumpPulse + 40
+  );
+  const focusTimer = w.setTimeout(() => {
+    for (const el of fragments) {
+      el.classList.remove("paper-highlight-rect--focused", "is-flashing");
+    }
+  }, PAPER_MOTION_MS.jumpFocusDwell);
+  return () => {
+    w.clearTimeout(pulseTimer);
+    w.clearTimeout(focusTimer);
+    for (const el of fragments) {
+      el.classList.remove("paper-highlight-rect--focused", "is-flashing");
+    }
+  };
+}
+
+// src/paper/selection-geometry.ts
+var MAX_SELECTION_CHARS = 500;
+var SELECTION_BAR_MARGIN = 8;
+function normalizeSelectedText(raw) {
+  if (typeof raw !== "string") {
+    return "";
+  }
+  return raw.replace(/\u00AD/g, "").replace(/-\s*\n\s*/g, "").replace(/[\t\xa0]+/g, " ").replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim();
+}
+function hasWordCharacter(text) {
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charAt(i);
+    if (ch >= "0" && ch <= "9") return true;
+    if (ch.toLowerCase() !== ch.toUpperCase()) return true;
+  }
+  return false;
+}
+function validateSelection(raw) {
+  const text = normalizeSelectedText(raw);
+  if (text.length === 0) {
+    return { ok: false, reason: "empty", length: 0 };
+  }
+  if (text.length > MAX_SELECTION_CHARS) {
+    return { ok: false, reason: "too_long", length: text.length };
+  }
+  if (!hasWordCharacter(text)) {
+    return { ok: false, reason: "punctuation_only", length: text.length };
+  }
+  return { ok: true, length: text.length };
+}
+function normalizeClientRects(rects, page) {
+  const { pageRect } = page;
+  if (!(pageRect.width > 0) || !(pageRect.height > 0)) {
+    return [];
+  }
+  const out = [];
+  for (const r of rects) {
+    if (!(r.width > 0) || !(r.height > 0)) {
+      continue;
+    }
+    const nx = (r.x - pageRect.left) / pageRect.width;
+    const ny = (r.y - pageRect.top) / pageRect.height;
+    const nw = r.width / pageRect.width;
+    const nh = r.height / pageRect.height;
+    if (!Number.isFinite(nx) || !Number.isFinite(ny)) {
+      continue;
+    }
+    if (nx + nw <= 0 || ny + nh <= 0 || nx >= 1 || ny >= 1) {
+      continue;
+    }
+    const clampedX = Math.max(0, Math.min(nx, 1));
+    const clampedY = Math.max(0, Math.min(ny, 1));
+    const clampedW = Math.max(0, Math.min(nx + nw, 1) - clampedX);
+    const clampedH = Math.max(0, Math.min(ny + nh, 1) - clampedY);
+    if (!(clampedW > 0) || !(clampedH > 0)) {
+      continue;
+    }
+    out.push({
+      x: clampedX,
+      y: clampedY,
+      width: clampedW,
+      height: clampedH
+    });
+  }
+  return out;
+}
+function computeSelectionBarPlacement(input) {
+  var _a;
+  const margin = (_a = input.margin) != null ? _a : SELECTION_BAR_MARGIN;
+  const { selectionRect, stageRect, barSize } = input;
+  const stageInnerTop = stageRect.top + margin;
+  const stageInnerBottom = stageRect.bottom - margin;
+  const stageInnerLeft = stageRect.left + margin;
+  const stageInnerRight = stageRect.right - margin;
+  const spaceAbove = selectionRect.top - stageInnerTop;
+  let placement;
+  let top;
+  if (spaceAbove >= barSize.height + margin) {
+    placement = "above";
+    top = selectionRect.top - barSize.height - margin;
+  } else {
+    placement = "below";
+    top = selectionRect.bottom + margin;
+  }
+  const maxTop = stageInnerBottom - barSize.height;
+  if (maxTop >= stageInnerTop) {
+    top = Math.min(Math.max(top, stageInnerTop), maxTop);
+  } else {
+    top = stageInnerTop;
+  }
+  const rawLeft = selectionRect.left + selectionRect.width / 2 - barSize.width / 2;
+  const maxLeft = stageInnerRight - barSize.width;
+  let left;
+  if (maxLeft >= stageInnerLeft) {
+    left = Math.min(Math.max(rawLeft, stageInnerLeft), maxLeft);
+  } else {
+    left = stageInnerLeft;
+  }
+  return { top, left, placement };
+}
+
+// src/paper/paper-view.ts
 var ZOOM_MIN = 0.5;
 var ZOOM_MAX = 2.5;
 var ZOOM_STEP = 0.25;
-var DEFAULT_ZOOM = 1.1;
-var PaperPdfView = class extends import_obsidian4.ItemView {
+var DEFAULT_ZOOM = 1;
+var PaperReaderView = class extends import_obsidian5.TextFileView {
+  constructor(leaf2, host) {
+    super(leaf2);
+    this.host = host;
+    this.doc = null;
+    this.fatalKind = null;
+    this.zoom = DEFAULT_ZOOM;
+    this.pageCount = null;
+    this.currentPage = 1;
+    this.pdfBytes = null;
+    this.pdfDoc = null;
+    this.signedUrl = "";
+    this.signedExpiresAt = 0;
+    this.pageEls = [];
+    this.pendingSelectionText = "";
+    this.pendingSelectionPosition = null;
+    this.pendingSelectionPage = null;
+    this.pendingSelectionContextBefore = null;
+    this.pendingSelectionContextAfter = null;
+    this.selectionBarEl = null;
+    this.destroyed = false;
+    this.toolbarEl = null;
+    this.bodyEl = null;
+    this.stageEl = null;
+    this.sidebarEl = null;
+    this.sidebarOpen = true;
+    this.inFlightExplains = /* @__PURE__ */ new Map();
+  }
+  getViewType() {
+    return PAPER_VIEW_TYPE;
+  }
+  getDisplayText() {
+    var _a, _b, _c, _d;
+    return pdfTabTitle((_d = (_c = (_a = this.doc) == null ? void 0 : _a.title) != null ? _c : (_b = this.file) == null ? void 0 : _b.basename) != null ? _d : null);
+  }
+  getIcon() {
+    return "paper-file";
+  }
+  getViewData() {
+    var _a;
+    if (this.doc) {
+      return serializePaperFile(this.doc);
+    }
+    return (_a = this.data) != null ? _a : "";
+  }
+  setViewData(data, clear) {
+    this.data = data;
+    if (clear) {
+      this.resetRuntimeState();
+    }
+    const parsed = parsePaperFile(data);
+    if (!parsed) {
+      this.doc = null;
+      this.fatalKind = data.trim().length === 0 ? "missing_paper_id" : "malformed_json";
+      this.renderFatal();
+      return;
+    }
+    this.doc = parsed;
+    this.fatalKind = null;
+    void this.openPaper();
+  }
+  clear() {
+    this.resetRuntimeState();
+    this.doc = null;
+    this.fatalKind = null;
+    this.data = "";
+  }
+  async onLoadFile(file) {
+    await super.onLoadFile(file);
+  }
+  async onUnloadFile(file) {
+    this.resetRuntimeState();
+    await super.onUnloadFile(file);
+  }
+  async onClose() {
+    this.destroyed = true;
+    this.resetRuntimeState();
+    await super.onClose();
+  }
+  async setState(state, result) {
+    await super.setState(state, result);
+  }
+  canAcceptExtension(extension) {
+    return extension === "paper";
+  }
+  // --- runtime bookkeeping ------------------------------------------------
+  resetRuntimeState() {
+    this.pageCount = null;
+    this.currentPage = 1;
+    this.pdfBytes = null;
+    this.pdfDoc = null;
+    this.signedUrl = "";
+    this.signedExpiresAt = 0;
+    this.pageEls = [];
+    this.pendingSelectionText = "";
+    this.pendingSelectionPosition = null;
+    this.pendingSelectionPage = null;
+    this.pendingSelectionContextBefore = null;
+    this.pendingSelectionContextAfter = null;
+    this.selectionBarEl = null;
+    for (const controller of this.inFlightExplains.values()) {
+      try {
+        controller.abort();
+      } catch (e) {
+      }
+    }
+    this.inFlightExplains.clear();
+  }
+  fetchFn() {
+    var _a;
+    return (_a = this.host.fetchFn) != null ? _a : obsidianFetch;
+  }
+  // --- rendering ----------------------------------------------------------
+  renderFatal() {
+    this.contentEl.empty();
+    this.contentEl.addClass("paper-view");
+    const toolbar = this.renderToolbar({ zoomEnabled: false, openInPaperEnabled: false });
+    const body = this.contentEl.createDiv({ cls: "paper-reader-body" });
+    const alert = body.createDiv({
+      cls: "paper-fatal",
+      attr: { role: "alert" }
+    });
+    if (this.fatalKind === "missing_paper_id") {
+      alert.createEl("h2", { text: PAPER_READER_COPY.missingPaperIdTitle });
+      alert.createEl("p", { text: PAPER_READER_COPY.missingPaperIdBody });
+    } else {
+      alert.createEl("h2", { text: PAPER_READER_COPY.malformedJsonTitle });
+      alert.createEl("p", { text: PAPER_READER_COPY.malformedJsonBody });
+    }
+    void toolbar;
+  }
+  renderToolbar(options) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const toolbar = this.contentEl.createDiv({
+      cls: "paper-reader-toolbar",
+      attr: {
+        role: "toolbar",
+        "aria-label": PAPER_READER_COPY.toolbarAria
+      }
+    });
+    this.toolbarEl = toolbar;
+    const closeBtn = toolbar.createEl("button", {
+      cls: "paper-reader-btn paper-reader-btn-close",
+      text: PLUGIN_COPY.close,
+      attr: {
+        type: "button",
+        title: PAPER_READER_COPY.closeTooltip,
+        "aria-label": PAPER_READER_COPY.closeTooltip
+      }
+    });
+    closeBtn.addEventListener("click", () => this.leaf.detach());
+    toolbar.createSpan({
+      cls: "paper-reader-title",
+      text: pdfTabTitle((_b = (_a = this.doc) == null ? void 0 : _a.title) != null ? _b : null),
+      attr: { title: paperReaderTabTooltip((_d = (_c = this.doc) == null ? void 0 : _c.title) != null ? _d : null) }
+    });
+    const pageText = this.pageCount != null ? `Page ${this.currentPage} of ${this.pageCount}` : "Page \u2013 of \u2013";
+    toolbar.createSpan({
+      cls: "paper-reader-page",
+      text: pageText,
+      attr: { "aria-label": PAPER_READER_COPY.pageInputLabel }
+    });
+    const zoomOut = toolbar.createEl("button", {
+      cls: "paper-reader-btn paper-reader-btn-zoom",
+      text: "\u2212",
+      attr: {
+        type: "button",
+        "aria-label": PLUGIN_COPY.pdfZoomOut,
+        title: PLUGIN_COPY.pdfZoomOut
+      }
+    });
+    zoomOut.disabled = !options.zoomEnabled || this.zoom <= ZOOM_MIN;
+    zoomOut.addEventListener("click", () => void this.setZoom(this.zoom - ZOOM_STEP));
+    const zoomPercent = Math.round(this.zoom * 100);
+    const zoomLevel = toolbar.createEl("button", {
+      cls: "paper-reader-btn paper-reader-btn-zoom-level",
+      text: `${zoomPercent}%`,
+      attr: {
+        type: "button",
+        "aria-label": PAPER_READER_COPY.zoomResetTooltip,
+        title: PAPER_READER_COPY.zoomResetTooltip
+      }
+    });
+    zoomLevel.disabled = !options.zoomEnabled;
+    zoomLevel.addEventListener("click", () => void this.setZoom(1));
+    const zoomIn = toolbar.createEl("button", {
+      cls: "paper-reader-btn paper-reader-btn-zoom",
+      text: "+",
+      attr: {
+        type: "button",
+        "aria-label": PLUGIN_COPY.pdfZoomIn,
+        title: PLUGIN_COPY.pdfZoomIn
+      }
+    });
+    zoomIn.disabled = !options.zoomEnabled || this.zoom >= ZOOM_MAX;
+    zoomIn.addEventListener("click", () => void this.setZoom(this.zoom + ZOOM_STEP));
+    const openBtn = toolbar.createEl("button", {
+      cls: "paper-reader-open-in-paper",
+      text: PLUGIN_COPY.pdfOpenInPaper,
+      attr: {
+        type: "button",
+        "aria-label": PAPER_READER_COPY.openInPaperTooltip,
+        title: options.openInPaperEnabled ? PAPER_READER_COPY.openInPaperTooltip : PAPER_READER_COPY.openInPaperOfflineTooltip
+      }
+    });
+    openBtn.disabled = !options.openInPaperEnabled;
+    openBtn.addEventListener("click", () => {
+      if (!this.doc) return;
+      window.open(libraryUrl(this.host.getBaseUrl(), this.doc.paperId), "_blank");
+    });
+    const count = ((_f = (_e = this.doc) == null ? void 0 : _e.highlights.length) != null ? _f : 0) + ((_h = (_g = this.doc) == null ? void 0 : _g.glossaryTerms.length) != null ? _h : 0);
+    const toggle = toolbar.createEl("button", {
+      cls: "paper-reader-btn paper-reader-btn-sidebar-toggle",
+      text: this.sidebarOpen ? PAPER_READER_COPY.sidebarHide : PAPER_READER_COPY.sidebarShow,
+      attr: {
+        type: "button",
+        "aria-expanded": this.sidebarOpen ? "true" : "false",
+        "aria-controls": "paper-reader-sidebar",
+        "aria-label": this.sidebarOpen ? PAPER_READER_COPY.sidebarHide : PAPER_READER_COPY.sidebarShow
+      }
+    });
+    if (count > 0) {
+      toggle.createSpan({
+        cls: "paper-reader-toggle-count",
+        text: String(count)
+      });
+    }
+    toggle.addEventListener("click", () => this.toggleSidebar());
+    void PDF_TOOLBAR_CONTROLS;
+    return toolbar;
+  }
+  renderBody() {
+    const body = this.contentEl.createDiv({
+      cls: "paper-reader-body",
+      attr: { "data-sidebar-open": this.sidebarOpen ? "true" : "false" }
+    });
+    this.bodyEl = body;
+    const stage = body.createDiv({
+      cls: "paper-pdf-stage",
+      attr: {
+        role: "region",
+        "aria-label": PAPER_READER_COPY.documentAria,
+        tabindex: "0"
+      }
+    });
+    this.stageEl = stage;
+    stage.addEventListener("mouseup", () => this.handleSelectionChange());
+    stage.addEventListener("keyup", (event) => {
+      if (event.shiftKey) {
+        this.handleSelectionChange();
+      }
+    });
+    const sidebar = body.createEl("aside", {
+      cls: "paper-reader-sidebar",
+      attr: {
+        id: "paper-reader-sidebar",
+        "aria-label": PAPER_READER_COPY.sidebarRegionAria
+      }
+    });
+    this.sidebarEl = sidebar;
+    this.renderSidebar();
+  }
+  renderSidebar() {
+    var _a, _b, _c, _d, _e, _f;
+    const sidebar = this.sidebarEl;
+    if (!sidebar) return;
+    sidebar.empty();
+    const header = sidebar.createDiv({ cls: "paper-reader-sidebar-header" });
+    header.createEl("h2", { text: PAPER_READER_COPY.sidebarTitle });
+    const entries = this.doc ? [...this.doc.highlights, ...this.doc.glossaryTerms] : [];
+    if (entries.length === 0) {
+      const empty = sidebar.createDiv({ cls: "paper-reader-sidebar-empty" });
+      empty.createEl("h3", { text: PAPER_READER_COPY.emptySidebarTitle });
+      empty.createEl("p", { text: PAPER_READER_COPY.emptySidebarBody });
+      return;
+    }
+    const list = sidebar.createDiv({ cls: "paper-reader-sidebar-list" });
+    for (const highlight of (_b = (_a = this.doc) == null ? void 0 : _a.highlights) != null ? _b : []) {
+      const linked = (_c = this.doc) == null ? void 0 : _c.glossaryTerms.find(
+        (t) => t.highlightId === highlight.id
+      );
+      if (linked) continue;
+      const card = list.createEl("article", {
+        cls: "paper-card paper-card--highlight",
+        attr: {
+          "data-highlight-id": highlight.id,
+          "aria-label": PAPER_READER_COPY.badgeHighlight
+        }
+      });
+      card.createSpan({
+        cls: "paper-card-badge",
+        text: PAPER_READER_COPY.badgeHighlight
+      });
+      if (highlight.pageNumber != null) {
+        card.createSpan({
+          cls: "paper-card-page",
+          text: `Page ${highlight.pageNumber}`
+        });
+      }
+      card.createEl("blockquote", { text: highlight.selectedText });
+      const del = card.createEl("button", {
+        cls: "paper-card-delete",
+        text: PAPER_READER_COPY.deleteAction,
+        attr: {
+          type: "button",
+          "aria-label": PAPER_READER_COPY.deleteHighlightAria
+        }
+      });
+      del.addEventListener("click", () => void this.onDeleteHighlight(highlight.id));
+      card.addEventListener("click", (event) => {
+        var _a2;
+        if (event.target === del) return;
+        this.jumpToHighlight(highlight.id, (_a2 = highlight.pageNumber) != null ? _a2 : null);
+      });
+    }
+    for (const term of (_e = (_d = this.doc) == null ? void 0 : _d.glossaryTerms) != null ? _e : []) {
+      const card = list.createEl("article", {
+        cls: "paper-card paper-card--explanation",
+        attr: {
+          "data-term-id": term.id,
+          "aria-label": PAPER_READER_COPY.badgeExplanation
+        }
+      });
+      card.createEl("h3", { text: term.term });
+      if (term.highlightId) {
+        const linked = (_f = this.doc) == null ? void 0 : _f.highlights.find(
+          (h) => h.id === term.highlightId
+        );
+        if ((linked == null ? void 0 : linked.pageNumber) != null) {
+          card.createSpan({
+            cls: "paper-card-page",
+            text: `Page ${linked.pageNumber}`
+          });
+        }
+      }
+      card.createEl("p", { text: term.explanation });
+      if (term.notePath && this.host.openGlossaryNote) {
+        const link = card.createEl("button", {
+          cls: "paper-card-glossary-link",
+          text: PAPER_READER_COPY.openGlossaryNote,
+          attr: {
+            type: "button",
+            "aria-label": PAPER_READER_COPY.openGlossaryNoteTooltip
+          }
+        });
+        link.addEventListener("click", (event) => {
+          var _a2, _b2;
+          event.stopPropagation();
+          (_b2 = (_a2 = this.host).openGlossaryNote) == null ? void 0 : _b2.call(_a2, term.notePath);
+        });
+      }
+    }
+  }
+  toggleSidebar() {
+    this.sidebarOpen = !this.sidebarOpen;
+    if (this.bodyEl) {
+      this.bodyEl.dataset.sidebarOpen = this.sidebarOpen ? "true" : "false";
+    }
+    if (this.sidebarEl) {
+      this.sidebarEl.toggleClass("paper-reader-sidebar--hidden", !this.sidebarOpen);
+    }
+    this.rerenderToolbar();
+  }
+  rerenderToolbar() {
+    if (!this.toolbarEl) return;
+    this.toolbarEl.remove();
+    this.toolbarEl = null;
+    const openInPaperEnabled = !!this.doc && (typeof navigator === "undefined" || navigator.onLine);
+    this.renderToolbar({
+      zoomEnabled: this.pdfBytes != null,
+      openInPaperEnabled
+    });
+    if (this.toolbarEl && this.bodyEl) {
+      this.contentEl.insertBefore(this.toolbarEl, this.bodyEl);
+    }
+  }
+  // --- PDF streaming ------------------------------------------------------
+  async openPaper() {
+    if (!this.doc) return;
+    this.contentEl.empty();
+    this.contentEl.addClass("paper-view");
+    this.renderToolbar({ zoomEnabled: false, openInPaperEnabled: false });
+    this.renderBody();
+    await this.loadPdf();
+  }
+  async ensureSignedUrl() {
+    if (!this.doc) {
+      return { ok: false, status: 0, kind: "unknown" };
+    }
+    if (this.signedUrl && this.signedExpiresAt && !signedUrlExpired(this.signedExpiresAt)) {
+      return {
+        ok: true,
+        value: { url: this.signedUrl, expiresIn: 3600 },
+        expiresAt: this.signedExpiresAt
+      };
+    }
+    const result = await fetchSignedUrl(
+      this.fetchFn(),
+      this.host.getBaseUrl(),
+      this.host.getToken(),
+      this.doc.paperId
+    );
+    if (result.ok) {
+      this.signedUrl = result.value.url;
+      this.signedExpiresAt = result.expiresAt;
+    }
+    return result;
+  }
+  async loadPdf() {
+    if (!this.doc) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      this.renderStageBanner(PLUGIN_COPY.pdfOffline, "retry", false);
+      return;
+    }
+    this.renderStageLoading();
+    const signed = await this.ensureSignedUrl();
+    if (this.destroyed) return;
+    if (!signed.ok) {
+      if (signed.kind === "auth") {
+        this.renderStageBanner(PLUGIN_COPY.pdfErrorAuth, "connect", true);
+      } else if (signed.kind === "missing") {
+        this.renderStageBanner(PLUGIN_COPY.pdfErrorMissing, void 0, true);
+      } else if (signed.kind === "offline") {
+        this.renderStageBanner(PLUGIN_COPY.pdfOffline, "retry", false);
+      } else {
+        this.renderStageBanner(PLUGIN_COPY.pdfErrorRetry, "retry", true);
+      }
+      return;
+    }
+    let bytes;
+    try {
+      const response = await this.fetchFn()(signed.value.url);
+      if (!response.ok) {
+        throw new Error("pdf fetch failed");
+      }
+      bytes = await response.arrayBuffer();
+    } catch (e) {
+      this.renderStageBanner(PLUGIN_COPY.pdfErrorRetry, "retry", true);
+      return;
+    }
+    if (this.destroyed) return;
+    this.pdfBytes = bytes;
+    await this.paintPages(bytes);
+  }
+  renderStageLoading() {
+    const stage = this.stageEl;
+    if (!stage) return;
+    stage.empty();
+    const loading = stage.createDiv({
+      cls: "paper-pdf-message",
+      attr: { "aria-live": "polite" }
+    });
+    loading.createDiv({ cls: "paper-pdf-progress" });
+    loading.createSpan({ text: PLUGIN_COPY.pdfLoading });
+  }
+  renderStageBanner(text, action, openInPaperEnabled) {
+    const stage = this.stageEl;
+    if (!stage) return;
+    stage.empty();
+    const banner = stage.createDiv({
+      cls: "paper-pdf-banner paper-pdf-banner-error",
+      attr: { role: "alert" }
+    });
+    banner.createSpan({ text });
+    if (action === "retry") {
+      const retry = banner.createEl("button", {
+        cls: "paper-reader-btn",
+        text: PLUGIN_COPY.retry,
+        attr: { type: "button" }
+      });
+      retry.addEventListener("click", () => void this.loadPdf());
+    } else if (action === "connect") {
+      const connect = banner.createEl("button", {
+        cls: "paper-reader-btn",
+        text: PLUGIN_COPY.connect,
+        attr: { type: "button" }
+      });
+      connect.addEventListener("click", () => this.host.openConnect());
+    }
+    void openInPaperEnabled;
+  }
+  async paintPages(bytes) {
+    const stage = this.stageEl;
+    if (!stage) return;
+    const pdfjs = await loadPdfjsLib();
+    const data = bytes.slice(0);
+    let pdf;
+    try {
+      pdf = await pdfjs.getDocument({ data }).promise;
+    } catch (e) {
+      this.renderStageBanner(PLUGIN_COPY.pdfErrorRetry, "retry", true);
+      return;
+    }
+    if (this.destroyed) return;
+    this.pdfDoc = pdf;
+    this.pageCount = pdf.numPages;
+    this.currentPage = 1;
+    this.pageEls = new Array(pdf.numPages + 1).fill(null);
+    stage.empty();
+    const pagesRoot = stage.createDiv({ cls: "paper-pdf-pages" });
+    for (let n = 1; n <= pdf.numPages; n += 1) {
+      const pageEl = pagesRoot.createDiv({
+        cls: "paper-pdf-page",
+        attr: { "data-page-number": String(n) }
+      });
+      this.pageEls[n] = pageEl;
+      try {
+        const page = await pdf.getPage(n);
+        const viewport = page.getViewport({ scale: this.zoom });
+        const canvas = pageEl.createEl("canvas", { cls: "paper-pdf-page-canvas" });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        pageEl.style.width = `${viewport.width}px`;
+        pageEl.style.height = `${viewport.height}px`;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+        }
+        const textLayer = pageEl.createDiv({ cls: "paper-pdf-text-layer textLayer" });
+        textLayer.style.width = `${viewport.width}px`;
+        textLayer.style.height = `${viewport.height}px`;
+        if (typeof pdfjs.renderTextLayer === "function") {
+          try {
+            const textContent = await page.getTextContent();
+            await pdfjs.renderTextLayer({
+              textContentSource: textContent,
+              container: textLayer,
+              viewport
+            }).promise;
+          } catch (e) {
+          }
+        }
+        const overlays = pageEl.createDiv({ cls: "paper-highlight-layer" });
+        this.paintHighlightsForPage(overlays, n);
+      } catch (e) {
+        pageEl.addClass("paper-pdf-page--failed");
+        pageEl.createSpan({ text: `Page ${n} could not load.` });
+      }
+    }
+    this.rerenderToolbar();
+  }
+  paintHighlightsForPage(layer, pageNumber) {
+    if (!this.doc) return;
+    for (const h of this.doc.highlights) {
+      if (h.pageNumber !== pageNumber || !h.position) continue;
+      for (const rect of h.position.rects) {
+        const mark = layer.createDiv({
+          cls: "paper-highlight-rect",
+          attr: {
+            "data-mark-id": h.id,
+            "aria-label": `Highlight on page ${pageNumber}`
+          }
+        });
+        mark.style.left = `${rect.x * 100}%`;
+        mark.style.top = `${rect.y * 100}%`;
+        mark.style.width = `${rect.width * 100}%`;
+        mark.style.height = `${rect.height * 100}%`;
+      }
+    }
+  }
+  async setZoom(next) {
+    const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+    if (clamped === this.zoom) return;
+    this.zoom = clamped;
+    this.dismissSelectionBar();
+    if (this.pdfBytes) {
+      await this.paintPages(this.pdfBytes);
+    }
+  }
+  // --- selection + floating bar ------------------------------------------
+  handleSelectionChange() {
+    const stage = this.stageEl;
+    if (!stage) return;
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed) {
+      this.dismissSelectionBar();
+      return;
+    }
+    const range = selection.getRangeAt(0);
+    const pageEl = findEnclosingPage(range.commonAncestorContainer);
+    if (!pageEl || !stage.contains(pageEl)) {
+      this.dismissSelectionBar();
+      return;
+    }
+    const pageNumber = Number(pageEl.dataset.pageNumber);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1) return;
+    const raw = selection.toString();
+    const text = normalizeSelectedText(raw);
+    if (text.length === 0) {
+      this.dismissSelectionBar();
+      return;
+    }
+    const pageRect = pageEl.getBoundingClientRect();
+    const rects = Array.from(range.getClientRects());
+    const pageClientRects = rects.map((r) => ({
+      x: r.left,
+      y: r.top,
+      width: r.width,
+      height: r.height
+    }));
+    const page = {
+      pageRect: {
+        left: pageRect.left,
+        top: pageRect.top,
+        width: pageRect.width,
+        height: pageRect.height
+      }
+    };
+    const normalized = normalizeClientRects(pageClientRects, page);
+    this.pendingSelectionText = text;
+    this.pendingSelectionPage = pageNumber;
+    this.pendingSelectionPosition = normalized.length > 0 ? { pageNumber, rects: normalized } : null;
+    this.pendingSelectionContextBefore = null;
+    this.pendingSelectionContextAfter = null;
+    this.renderSelectionBar(rects, stage);
+  }
+  renderSelectionBar(rects, stage) {
+    this.dismissSelectionBar();
+    const unionTop = Math.min(...rects.map((r) => r.top));
+    const unionBottom = Math.max(...rects.map((r) => r.bottom));
+    const unionLeft = Math.min(...rects.map((r) => r.left));
+    const unionRight = Math.max(...rects.map((r) => r.right));
+    const stageRect = stage.getBoundingClientRect();
+    const bar = this.contentEl.createDiv({
+      cls: "paper-selection-bar",
+      attr: {
+        role: "dialog",
+        "aria-label": PAPER_READER_COPY.selectionBarAria
+      }
+    });
+    const validation = validateSelection(this.pendingSelectionText);
+    const explainBtn = bar.createEl("button", {
+      cls: "paper-selection-explain",
+      text: PAPER_READER_COPY.actionExplain,
+      attr: {
+        type: "button",
+        "aria-label": PAPER_READER_COPY.actionExplainTooltip,
+        title: validation.ok ? PAPER_READER_COPY.actionExplainTooltip : validation.reason === "too_long" ? PAPER_READER_COPY.actionSelectionTooLongTooltip : PAPER_READER_COPY.actionSelectionPunctuationTooltip
+      }
+    });
+    explainBtn.disabled = !validation.ok;
+    explainBtn.addEventListener("click", () => void this.onExplain());
+    const highlightBtn = bar.createEl("button", {
+      cls: "paper-selection-highlight",
+      text: PAPER_READER_COPY.actionHighlight,
+      attr: {
+        type: "button",
+        "aria-label": PAPER_READER_COPY.actionHighlightTooltip,
+        title: validation.ok ? PAPER_READER_COPY.actionHighlightTooltip : validation.reason === "too_long" ? PAPER_READER_COPY.actionSelectionTooLongTooltip : PAPER_READER_COPY.actionSelectionPunctuationTooltip
+      }
+    });
+    highlightBtn.disabled = !validation.ok;
+    highlightBtn.addEventListener("click", () => void this.onHighlight());
+    const copyBtn = bar.createEl("button", {
+      cls: "paper-selection-copy",
+      text: PAPER_READER_COPY.actionCopy,
+      attr: {
+        type: "button",
+        "aria-label": PAPER_READER_COPY.actionCopyTooltip,
+        title: PAPER_READER_COPY.actionCopyTooltip
+      }
+    });
+    copyBtn.addEventListener("click", () => {
+      var _a;
+      void ((_a = navigator.clipboard) == null ? void 0 : _a.writeText(this.pendingSelectionText));
+      copyBtn.setText(PLUGIN_COPY.copied);
+      window.setTimeout(() => {
+        copyBtn.setText(PAPER_READER_COPY.actionCopy);
+      }, PAPER_MOTION_MS.copyDwell);
+    });
+    const barSize = { width: bar.offsetWidth || 220, height: bar.offsetHeight || 36 };
+    const placement = computeSelectionBarPlacement({
+      selectionRect: {
+        top: unionTop,
+        bottom: unionBottom,
+        left: unionLeft,
+        width: unionRight - unionLeft
+      },
+      stageRect: {
+        top: stageRect.top,
+        bottom: stageRect.bottom,
+        left: stageRect.left,
+        right: stageRect.right
+      },
+      barSize
+    });
+    bar.setCssStyles({
+      position: "fixed",
+      top: `${placement.top}px`,
+      left: `${placement.left}px`
+    });
+    bar.dataset.placement = placement.placement;
+    this.selectionBarEl = bar;
+  }
+  dismissSelectionBar() {
+    if (this.selectionBarEl) {
+      this.selectionBarEl.remove();
+      this.selectionBarEl = null;
+    }
+  }
+  // --- API actions --------------------------------------------------------
+  async onHighlight() {
+    var _a, _b, _c, _d;
+    if (!this.doc || !this.pendingSelectionText) return;
+    const paperId = this.doc.paperId;
+    const captured = {
+      paperId,
+      selectedText: this.pendingSelectionText,
+      pageNumber: (_a = this.pendingSelectionPage) != null ? _a : void 0,
+      position: (_b = this.pendingSelectionPosition) != null ? _b : void 0,
+      contextBefore: (_c = this.pendingSelectionContextBefore) != null ? _c : void 0,
+      contextAfter: (_d = this.pendingSelectionContextAfter) != null ? _d : void 0
+    };
+    this.dismissSelectionBar();
+    const result = await createHighlight(
+      this.fetchFn(),
+      this.host.getBaseUrl(),
+      this.host.getToken(),
+      captured
+    );
+    if (!result.ok) {
+      this.showToolbarBanner(
+        result.kind === "auth" ? PAPER_READER_COPY.noticeAuthExpiredWrite : result.kind === "offline" ? PAPER_READER_COPY.noticeHighlightOffline : PAPER_READER_COPY.noticeHighlightSyncFailed
+      );
+      return;
+    }
+    this.doc = addHighlightToPaperFile(this.doc, result.highlight);
+    await this.persistDoc();
+    this.renderSidebar();
+    this.repaintHighlights();
+  }
+  async onExplain() {
+    var _a, _b;
+    if (!this.doc || !this.pendingSelectionText) return;
+    const paperId = this.doc.paperId;
+    const captured = {
+      paperId,
+      selectedText: this.pendingSelectionText,
+      pageNumber: (_a = this.pendingSelectionPage) != null ? _a : void 0,
+      position: (_b = this.pendingSelectionPosition) != null ? _b : void 0
+    };
+    this.dismissSelectionBar();
+    const result = await explainSelection(
+      this.fetchFn(),
+      this.host.getBaseUrl(),
+      this.host.getToken(),
+      captured
+    );
+    if (!result.ok) {
+      this.showToolbarBanner(
+        result.kind === "auth" ? PAPER_READER_COPY.noticeAuthExpiredWrite : result.kind === "rate_limited" ? PAPER_READER_COPY.noticeRateLimited : PAPER_READER_COPY.cardExplainError
+      );
+      return;
+    }
+    this.doc = upsertExplanationInPaperFile(
+      this.doc,
+      result.highlight,
+      result.glossaryTerm
+    );
+    await this.persistDoc();
+    this.renderSidebar();
+    this.repaintHighlights();
+  }
+  async onDeleteHighlight(highlightId) {
+    if (!this.doc) return;
+    const result = await deleteHighlight(
+      this.fetchFn(),
+      this.host.getBaseUrl(),
+      this.host.getToken(),
+      highlightId
+    );
+    if (!result.ok && result.kind !== "missing") {
+      this.showToolbarBanner(PAPER_READER_COPY.noticeDeleteHighlightFailed);
+      return;
+    }
+    this.doc = removeHighlightFromPaperFile(this.doc, highlightId);
+    await this.persistDoc();
+    this.renderSidebar();
+    this.repaintHighlights();
+  }
+  repaintHighlights() {
+    if (!this.pageCount) return;
+    for (let n = 1; n <= this.pageCount; n += 1) {
+      const pageEl = this.pageEls[n];
+      if (!pageEl) continue;
+      const layer = pageEl.querySelector(".paper-highlight-layer");
+      if (!layer) continue;
+      layer.empty();
+      this.paintHighlightsForPage(layer, n);
+    }
+  }
+  async persistDoc() {
+    if (!this.doc || !this.file) return;
+    const next = serializePaperFile(this.doc);
+    if (next === this.data) return;
+    this.data = next;
+    await this.app.vault.modify(this.file, next);
+  }
+  showToolbarBanner(text) {
+    const body = this.bodyEl;
+    if (!body) return;
+    let banner = body.querySelector(".paper-reader-banner");
+    if (!banner) {
+      banner = body.createDiv({
+        cls: "paper-reader-banner paper-reader-banner--error",
+        attr: { role: "alert" }
+      });
+      body.insertBefore(banner, body.firstChild);
+    }
+    banner.empty();
+    banner.createSpan({ text });
+    const dismiss = banner.createEl("button", {
+      cls: "paper-reader-btn",
+      text: PLUGIN_COPY.dismiss,
+      attr: { type: "button" }
+    });
+    dismiss.addEventListener("click", () => banner == null ? void 0 : banner.remove());
+  }
+  jumpToHighlight(highlightId, pageNumber) {
+    if (!this.stageEl) return;
+    if (pageNumber != null) {
+      const pageEl = this.pageEls[pageNumber];
+      if (pageEl) {
+        const behavior = prefersReducedMotion() ? "auto" : "smooth";
+        pageEl.scrollIntoView({ block: "start", behavior });
+      }
+    }
+    flashHighlightGroup(this.stageEl, highlightId);
+  }
+};
+function findEnclosingPage(node) {
+  let n = node;
+  while (n && n !== document.body) {
+    if (n.nodeType === Node.ELEMENT_NODE) {
+      const el = n;
+      if (el.classList.contains("paper-pdf-page")) {
+        return el;
+      }
+    }
+    n = n.parentNode;
+  }
+  return null;
+}
+var pdfjsCached = null;
+async function loadPdfjsLib() {
+  if (!pdfjsCached) {
+    pdfjsCached = await (0, import_obsidian5.loadPdfJs)();
+  }
+  return pdfjsCached;
+}
+
+// src/pcanvas/pcanvas-view.ts
+var import_obsidian6 = require("obsidian");
+
+// src/pcanvas/camera-motion.ts
+var PCANVAS_MOTION = {
+  pressMs: 80,
+  revealMs: 150,
+  settleMs: 200,
+  cameraMs: 260,
+  hoverDelayMs: 40,
+  gestureSettleMs: 80,
+  presetSkeletonDelayMs: 120,
+  shortHopPanPx: 120,
+  shortHopZoomLog2: 0.25
+};
+function cubicBezier(x1, y1, x2, y2) {
+  const cx = 3 * x1;
+  const bx = 3 * (x2 - x1) - cx;
+  const ax = 1 - cx - bx;
+  const cy = 3 * y1;
+  const by = 3 * (y2 - y1) - cy;
+  const ay = 1 - cy - by;
+  const sampleX = (u) => ((ax * u + bx) * u + cx) * u;
+  const sampleY = (u) => ((ay * u + by) * u + cy) * u;
+  const sampleDX = (u) => (3 * ax * u + 2 * bx) * u + cx;
+  return (t) => {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    let u = t;
+    for (let i = 0; i < 8; i++) {
+      const err = sampleX(u) - t;
+      if (Math.abs(err) < 1e-6) return sampleY(u);
+      const dx = sampleDX(u);
+      if (Math.abs(dx) < 1e-6) break;
+      u -= err / dx;
+    }
+    let lo = 0;
+    let hi = 1;
+    u = t;
+    for (let i = 0; i < 24; i++) {
+      const x = sampleX(u);
+      if (Math.abs(x - t) < 1e-6) break;
+      if (t > x) lo = u;
+      else hi = u;
+      u = (lo + hi) * 0.5;
+    }
+    return sampleY(u);
+  };
+}
+var easeReveal = cubicBezier(0, 0, 0.2, 1);
+var easeSettle = cubicBezier(0.4, 0, 0.2, 1);
+function isShortCameraHop(from, to) {
+  const midScale = Math.pow(2, (from.zoom + to.zoom) * 0.5);
+  const panPx = Math.hypot((to.x - from.x) * midScale, (to.y - from.y) * midScale);
+  const zoomDelta = Math.abs(to.zoom - from.zoom);
+  return panPx < PCANVAS_MOTION.shortHopPanPx && zoomDelta < PCANVAS_MOTION.shortHopZoomLog2;
+}
+function cameraTimingFor(kind, from, to) {
+  switch (kind) {
+    case "focus":
+    case "step-back":
+    case "reset":
+      return {
+        durationMs: isShortCameraHop(from, to) ? PCANVAS_MOTION.settleMs : PCANVAS_MOTION.cameraMs,
+        ease: easeSettle
+      };
+    case "search-jump":
+    case "roving-pan":
+      return { durationMs: PCANVAS_MOTION.settleMs, ease: easeSettle };
+    case "zoom-step":
+    case "key-pan":
+      return { durationMs: PCANVAS_MOTION.revealMs, ease: easeReveal };
+    case "key-pan-repeat":
+      return { durationMs: PCANVAS_MOTION.pressMs, ease: easeReveal };
+  }
+}
+function cameraFrameAt(from, to, elapsedMs, durationMs, ease) {
+  if (durationMs <= 0 || elapsedMs >= durationMs) {
+    return { x: to.x, y: to.y, zoom: to.zoom };
+  }
+  const progress = Math.max(0, elapsedMs) / durationMs;
+  return interpolateViewport(from, to, ease(progress));
+}
+var PcanvasCameraEngine = class {
+  constructor(host) {
+    this.host = host;
+    this.tween = null;
+    this.gestureTimer = null;
+    this.pointerGestureActive = false;
+    this.reducedMotion = false;
+    this.mq = typeof host.win.matchMedia === "function" ? host.win.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    this.reducedMotion = Boolean(this.mq && this.mq.matches);
+    this.onMqChange = (ev) => {
+      this.reducedMotion = ev.matches;
+      if (this.reducedMotion && this.tween) {
+        const target = this.tween.to;
+        const kind = this.tween.kind;
+        this.cancelTween();
+        this.host.applyViewport(target);
+        if (this.host.onLand) this.host.onLand(target, kind);
+      }
+    };
+    if (this.mq && typeof this.mq.addEventListener === "function") {
+      this.mq.addEventListener("change", this.onMqChange);
+    }
+  }
+  get prefersReducedMotion() {
+    return this.reducedMotion;
+  }
+  /** Target zoom if a discrete zoom-step is in flight; otherwise live zoom. */
+  zoomReferenceForStep() {
+    return this.tween && this.tween.kind === "zoom-step" ? this.tween.to.zoom : this.host.getViewport().zoom;
+  }
+  flyTo(to, kind) {
+    const from = this.host.getViewport();
+    this.cancelTween();
+    if (sameViewport(from, to)) {
+      this.host.applyViewport(to);
+      if (this.host.onLand) this.host.onLand(to, kind);
+      return;
+    }
+    const animate = shouldAnimate(this.host.getAnimateSetting(), this.reducedMotion);
+    if (!animate || typeof this.host.win.requestAnimationFrame !== "function") {
+      this.host.applyViewport(to);
+      if (this.host.onLand) this.host.onLand(to, kind);
+      return;
+    }
+    const { durationMs, ease } = cameraTimingFor(kind, from, to);
+    const tween = {
+      rafId: 0,
+      kind,
+      from: { x: from.x, y: from.y, zoom: from.zoom },
+      to: { x: to.x, y: to.y, zoom: to.zoom },
+      durationMs,
+      ease,
+      startMs: null
+    };
+    const tick = (now) => {
+      if (this.tween !== tween) return;
+      if (tween.startMs === null) tween.startMs = now;
+      const elapsed = now - tween.startMs;
+      if (elapsed >= tween.durationMs) {
+        this.tween = null;
+        this.host.applyViewport(tween.to);
+        if (this.host.onLand) this.host.onLand(tween.to, tween.kind);
+        return;
+      }
+      this.host.applyViewport(
+        cameraFrameAt(tween.from, tween.to, elapsed, tween.durationMs, tween.ease)
+      );
+      tween.rafId = this.host.win.requestAnimationFrame(tick);
+    };
+    this.tween = tween;
+    tween.rafId = this.host.win.requestAnimationFrame(tick);
+  }
+  /** Cancels any active tween at the exact painted frame (no snap-to-target). */
+  interrupt() {
+    if (!this.tween) return false;
+    this.cancelTween();
+    if (this.host.onInterrupt) this.host.onInterrupt(this.host.getViewport());
+    return true;
+  }
+  beginPointerGesture() {
+    this.interrupt();
+    this.clearGestureTimer();
+    this.pointerGestureActive = true;
+    this.host.stageEl.dataset.gesture = "active";
+    this.host.viewEl.dataset.panning = "true";
+    if (this.host.getNodeCount() > 150) {
+      this.host.viewEl.dataset.lodDefer = "true";
+    }
+  }
+  endPointerGesture() {
+    if (!this.pointerGestureActive) return;
+    this.pointerGestureActive = false;
+    this.host.viewEl.dataset.panning = "false";
+    this.scheduleGestureSettle();
+  }
+  pingWheelGesture() {
+    this.interrupt();
+    this.host.stageEl.dataset.gesture = "active";
+    if (this.host.getNodeCount() > 150) {
+      this.host.viewEl.dataset.lodDefer = "true";
+    }
+    this.scheduleGestureSettle();
+  }
+  destroy() {
+    this.cancelTween();
+    this.clearGestureTimer();
+    if (this.mq && typeof this.mq.removeEventListener === "function") {
+      this.mq.removeEventListener("change", this.onMqChange);
+    }
+  }
+  /** Testing seam: whether a tween is currently in flight. */
+  get hasActiveTween() {
+    return this.tween !== null;
+  }
+  cancelTween() {
+    if (!this.tween) return;
+    const id = this.tween.rafId;
+    this.tween = null;
+    if (typeof this.host.win.cancelAnimationFrame === "function") {
+      this.host.win.cancelAnimationFrame(id);
+    }
+  }
+  clearGestureTimer() {
+    if (this.gestureTimer !== null) {
+      this.host.win.clearTimeout(this.gestureTimer);
+      this.gestureTimer = null;
+    }
+  }
+  scheduleGestureSettle() {
+    this.clearGestureTimer();
+    this.gestureTimer = this.host.win.setTimeout(() => {
+      this.gestureTimer = null;
+      if (this.pointerGestureActive) return;
+      delete this.host.stageEl.dataset.gesture;
+      delete this.host.viewEl.dataset.lodDefer;
+    }, PCANVAS_MOTION.gestureSettleMs);
+  }
+};
+var closeTimers = /* @__PURE__ */ new WeakMap();
+function setSurfaceVisible(el, open, prefersReducedMotion2, exitMs = PCANVAS_MOTION.revealMs) {
+  const win = el.ownerDocument && el.ownerDocument.defaultView || window;
+  const pending = closeTimers.get(el);
+  if (pending !== void 0) {
+    win.clearTimeout(pending);
+    closeTimers.delete(el);
+  }
+  if (prefersReducedMotion2) {
+    delete el.dataset.motionState;
+    el.hidden = !open;
+    return;
+  }
+  if (open) {
+    if (!el.hidden && el.dataset.motionState === "open") return;
+    el.hidden = false;
+    el.dataset.motionState = "entering";
+    win.requestAnimationFrame(() => {
+      if (el.dataset.motionState === "entering") {
+        el.dataset.motionState = "open";
+      }
+    });
+    return;
+  }
+  if (el.hidden) return;
+  el.dataset.motionState = "closing";
+  const finish = () => {
+    closeTimers.delete(el);
+    if (el.dataset.motionState !== "closing") return;
+    el.hidden = true;
+    delete el.dataset.motionState;
+  };
+  el.addEventListener("transitionend", finish, { once: true });
+  closeTimers.set(el, win.setTimeout(finish, exitMs + 24));
+}
+
+// src/pcanvas/pcanvas-state.ts
+function parsePcanvas(text) {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return { document: null, reason: "empty" };
+  let raw;
+  try {
+    raw = JSON.parse(trimmed);
+  } catch (e) {
+    return { document: null, reason: "invalid-json" };
+  }
+  const doc = parseGeneratedCanvas(JSON.stringify(raw));
+  if (!doc) {
+    if (raw && typeof raw === "object") {
+      const meta = raw.paperCollege;
+      if (!meta || meta.source !== "paper.college") {
+        return { document: null, reason: "not-paper-canvas" };
+      }
+    }
+    return { document: null, reason: "not-paper-canvas" };
+  }
+  if (doc.paperCollege.schemaVersion !== 3) {
+    return { document: null, reason: "unsupported-version" };
+  }
+  return { document: doc, reason: "ok" };
+}
+function nodeBBox2(node) {
+  return bboxFromRect({ x: node.x, y: node.y, width: node.width, height: node.height });
+}
+function documentBBox(nodes) {
+  if (nodes.length === 0) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const n of nodes) {
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue;
+    if (!Number.isFinite(n.width) || !Number.isFinite(n.height)) continue;
+    if (n.x < minX) minX = n.x;
+    if (n.y < minY) minY = n.y;
+    if (n.x + n.width > maxX) maxX = n.x + n.width;
+    if (n.y + n.height > maxY) maxY = n.y + n.height;
+  }
+  if (!Number.isFinite(minX)) return null;
+  return { minX, minY, maxX, maxY };
+}
+function subsetBBox(nodes, ids) {
+  const picked = nodes.filter((n) => ids.has(n.id));
+  return picked.length ? documentBBox(picked) : null;
+}
+function fitToBBox(bbox, view, paddingPx = 48) {
+  return fitViewport(bbox, view, { paddingPx });
+}
+var LOD_THRESHOLDS = {
+  /** Below this zoom cards collapse to title-only "simplified" boxes. */
+  simplifiedBelow: -1.5,
+  /** At or above this zoom, card bodies render with full detail. */
+  detailedAbove: 0
+};
+function lodLevel(zoom) {
+  if (!Number.isFinite(zoom)) return "normal";
+  if (zoom < LOD_THRESHOLDS.simplifiedBelow) return "simplified";
+  if (zoom >= LOD_THRESHOLDS.detailedAbove) return "detailed";
+  return "normal";
+}
+var EMPTY_FILTER = Object.freeze({
+  query: "",
+  type: "all",
+  projectId: null,
+  addedFromOnly: false
+});
+function isFilterEmpty(filter) {
+  return filter.query.trim().length === 0 && filter.type === "all" && filter.projectId === null && !filter.addedFromOnly;
+}
+function nodeSearchHaystack(node) {
+  var _a;
+  const parts = [];
+  if (node.type === "text") parts.push(node.text);
+  else if (node.type === "group") parts.push(node.label);
+  else if (node.type === "file") {
+    const last = (_a = node.file.split("/").pop()) != null ? _a : node.file;
+    parts.push(last.replace(/\.(md|paper|pcanvas|canvas)$/, ""));
+    parts.push(node.file);
+  }
+  return parts.join("\n").toLowerCase();
+}
+function kindMatchesType(kind, type) {
+  if (type === "all") return true;
+  if (!kind) return false;
+  switch (type) {
+    case "papers":
+      return kind === "paper";
+    case "projects":
+      return kind === "project" || kind === "group";
+    case "terms":
+      return kind === "term";
+    case "highlights":
+      return kind === "highlight";
+  }
+}
+function computeVisibility(doc, filter) {
+  var _a;
+  const nodes = doc.nodes;
+  const edges = doc.edges;
+  const q = filter.query.trim().toLowerCase();
+  const kindOf = /* @__PURE__ */ new Map();
+  for (const n of nodes) kindOf.set(n.id, documentNodeKind(n));
+  let projectChildren = null;
+  if (filter.projectId) {
+    const group = nodes.find((n) => n.id === filter.projectId && n.type === "group");
+    if (group) {
+      projectChildren = /* @__PURE__ */ new Set([group.id]);
+      for (const n of nodes) {
+        if (n.id === group.id) continue;
+        const cx = n.x + n.width / 2;
+        const cy = n.y + n.height / 2;
+        if (cx >= group.x && cx <= group.x + group.width && cy >= group.y && cy <= group.y + group.height) {
+          projectChildren.add(n.id);
+        }
+      }
+    } else {
+      projectChildren = /* @__PURE__ */ new Set();
+    }
+  }
+  let citeAddKept = null;
+  if (filter.addedFromOnly) {
+    citeAddKept = /* @__PURE__ */ new Set();
+    for (const e of edges) {
+      if (e.paperCollege && e.paperCollege.kind === "cite-add") {
+        citeAddKept.add(e.fromNode);
+        citeAddKept.add(e.toNode);
+      }
+    }
+  }
+  const queryMatches = /* @__PURE__ */ new Set();
+  const visibleNodes = /* @__PURE__ */ new Set();
+  for (const n of nodes) {
+    const kind = (_a = kindOf.get(n.id)) != null ? _a : null;
+    if (!kindMatchesType(kind, filter.type)) continue;
+    if (projectChildren && !projectChildren.has(n.id)) continue;
+    if (citeAddKept && !citeAddKept.has(n.id)) continue;
+    if (q.length > 0 && !nodeSearchHaystack(n).includes(q)) continue;
+    visibleNodes.add(n.id);
+    if (q.length > 0) queryMatches.add(n.id);
+  }
+  const visibleEdges = /* @__PURE__ */ new Set();
+  for (const e of edges) {
+    if (!visibleNodes.has(e.fromNode) || !visibleNodes.has(e.toNode)) continue;
+    if (filter.addedFromOnly && (!e.paperCollege || e.paperCollege.kind !== "cite-add")) {
+      continue;
+    }
+    visibleEdges.add(e.id);
+  }
+  return { visibleNodes, visibleEdges, queryMatches };
+}
+function buildMinimap(doc, viewport, view, size2) {
+  const bbox = documentBBox(doc.nodes);
+  const margin = 4;
+  if (!bbox || size2.width <= 0 || size2.height <= 0) {
+    return {
+      width: size2.width,
+      height: size2.height,
+      scale: 1,
+      rects: [],
+      viewport: { x: 0, y: 0, width: 0, height: 0 }
+    };
+  }
+  const bw = Math.max(1, bbox.maxX - bbox.minX);
+  const bh = Math.max(1, bbox.maxY - bbox.minY);
+  const scale = Math.min(
+    (size2.width - margin * 2) / bw,
+    (size2.height - margin * 2) / bh
+  );
+  const project = (x, y) => ({
+    x: (x - bbox.minX) * scale + margin,
+    y: (y - bbox.minY) * scale + margin
+  });
+  const rects = doc.nodes.map((n) => {
+    const p = project(n.x, n.y);
+    return {
+      id: n.id,
+      kind: documentNodeKind(n),
+      x: p.x,
+      y: p.y,
+      width: Math.max(1, n.width * scale),
+      height: Math.max(1, n.height * scale)
+    };
+  });
+  const liveScale = Math.pow(2, viewport.zoom);
+  const halfW = view.width / (2 * liveScale);
+  const halfH = view.height / (2 * liveScale);
+  const topLeft = project(viewport.x - halfW, viewport.y - halfH);
+  return {
+    width: size2.width,
+    height: size2.height,
+    scale,
+    rects,
+    viewport: {
+      x: topLeft.x,
+      y: topLeft.y,
+      width: view.width * (scale / liveScale),
+      height: view.height * (scale / liveScale)
+    }
+  };
+}
+function nodeOpenTarget(node) {
+  var _a, _b, _c, _d, _e, _f, _g, _h;
+  const meta = node.paperCollege;
+  if (node.type === "file") {
+    const kind = kindFromPath(node.file);
+    return {
+      kind,
+      path: node.file,
+      entityId: (_a = meta == null ? void 0 : meta.entityId) != null ? _a : null,
+      paperId: (_b = meta == null ? void 0 : meta.paperId) != null ? _b : null
+    };
+  }
+  if (meta == null ? void 0 : meta.paperPath) {
+    return {
+      kind: "paper",
+      path: meta.paperPath,
+      entityId: (_c = meta.entityId) != null ? _c : null,
+      paperId: (_e = (_d = meta.paperId) != null ? _d : meta.entityId) != null ? _e : null
+    };
+  }
+  if (meta == null ? void 0 : meta.notePath) {
+    return {
+      kind: "note",
+      path: meta.notePath,
+      entityId: (_f = meta.entityId) != null ? _f : null,
+      paperId: (_g = meta.paperId) != null ? _g : null
+    };
+  }
+  if (meta == null ? void 0 : meta.paperId) {
+    return {
+      kind: "paper-url",
+      path: "",
+      entityId: (_h = meta.entityId) != null ? _h : null,
+      paperId: meta.paperId
+    };
+  }
+  return { kind: "none", path: "", entityId: null, paperId: null };
+}
+function kindFromPath(path) {
+  if (/\.paper$/.test(path)) return "paper";
+  if (/\.(pcanvas|canvas)$/.test(path)) return "canvas";
+  if (/\.md$/.test(path)) return "note";
+  return "none";
+}
+function edgeStyle(edge) {
+  var _a;
+  const kind = ((_a = edge.paperCollege) == null ? void 0 : _a.kind) === "cite-add" ? "cite-add" : "reference";
+  return {
+    dashed: kind === "cite-add",
+    arrow: kind === "cite-add" || edge.toEnd === "arrow",
+    kind
+  };
+}
+function documentPresetId(doc) {
+  return doc.paperCollege.presetId;
+}
+
+// src/pcanvas/pcanvas-view.ts
+var MIN_ZOOM = -4;
+var MAX_ZOOM = 1;
+var WHEEL_ZOOM_STEP = 0.2;
+var BUTTON_ZOOM_STEP = 0.25;
+var PcanvasView = class extends import_obsidian6.TextFileView {
+  constructor(leaf2, host) {
+    super(leaf2);
+    // Parsed document + current filter/search.
+    this.document = null;
+    this.parseReason = "empty";
+    this.filter = { ...EMPTY_FILTER };
+    this.visibility = {
+      visibleNodes: /* @__PURE__ */ new Set(),
+      visibleEdges: /* @__PURE__ */ new Set(),
+      queryMatches: /* @__PURE__ */ new Set()
+    };
+    // Viewport (`x`, `y` = canvas coords at the stage centre; `zoom` = log2).
+    this.viewport = { x: 0, y: 0, zoom: 0 };
+    this.minimapHidden = false;
+    this.focusStack = [];
+    this.selectedNodeId = null;
+    // DOM.
+    this.root = null;
+    this.toolbar = null;
+    this.stage = null;
+    this.world = null;
+    this.edgesSvg = null;
+    this.nodesLayer = null;
+    this.minimap = null;
+    this.minimapGraph = null;
+    this.minimapFrame = null;
+    this.searchInput = null;
+    this.filterTypeSelect = null;
+    this.filterProjectSelect = null;
+    this.filterCiteAddBox = null;
+    this.presetSelect = null;
+    this.liveRegion = null;
+    this.camera = null;
+    this.host = host;
+  }
+  getViewType() {
+    return PCANVAS_VIEW_TYPE;
+  }
+  getIcon() {
+    return "paper-canvas";
+  }
+  getDisplayText() {
+    const name = this.file ? baseName(this.file.path) : null;
+    return pcanvasTabTitle(name);
+  }
+  getViewData() {
+    return this.data;
+  }
+  setViewData(data, clear) {
+    this.data = data;
+    if (clear) this.clear();
+    const parsed = parsePcanvas(data);
+    this.document = parsed.document;
+    this.parseReason = parsed.reason;
+    this.filter = { ...EMPTY_FILTER };
+    this.selectedNodeId = null;
+    this.focusStack = [];
+    this.recomputeVisibility();
+    this.mount();
+    if (this.document && this.stage) {
+      const vp = this.computeFitViewport();
+      if (vp) this.viewport = vp;
+    }
+    this.renderAll();
+  }
+  clear() {
+    this.document = null;
+    this.visibility = {
+      visibleNodes: /* @__PURE__ */ new Set(),
+      visibleEdges: /* @__PURE__ */ new Set(),
+      queryMatches: /* @__PURE__ */ new Set()
+    };
+    this.selectedNodeId = null;
+    this.focusStack = [];
+    if (this.nodesLayer) this.nodesLayer.empty();
+    if (this.edgesSvg) while (this.edgesSvg.firstChild) this.edgesSvg.removeChild(this.edgesSvg.firstChild);
+  }
+  async onOpen() {
+    this.mount();
+  }
+  async onClose() {
+    if (this.camera) {
+      this.camera.destroy();
+      this.camera = null;
+    }
+    this.clear();
+    this.root = null;
+  }
+  getState() {
+    return {
+      viewport: { x: this.viewport.x, y: this.viewport.y, zoom: this.viewport.zoom },
+      minimapHidden: this.minimapHidden
+    };
+  }
+  async setState(state, result) {
+    await super.setState(state, result);
+    const next = state != null ? state : {};
+    if (next.viewport && isViewport(next.viewport)) {
+      this.viewport = { ...next.viewport };
+    }
+    if (typeof next.minimapHidden === "boolean") {
+      this.minimapHidden = next.minimapHidden;
+    }
+    this.renderAll();
+  }
+  // --- Mounting -----------------------------------------------------------
+  mount() {
+    const parent = this.contentEl;
+    if (!parent) return;
+    if (this.root && parent.contains(this.root)) return;
+    parent.empty();
+    parent.addClass("pcanvas-view");
+    this.root = parent.createDiv({ cls: "pcanvas-root" });
+    this.toolbar = this.root.createDiv({ cls: "pcanvas-toolbar" });
+    this.buildToolbar(this.toolbar);
+    const body = this.root.createDiv({ cls: "pcanvas-body" });
+    this.stage = body.createDiv({ cls: "pcanvas-stage", attr: { tabindex: "0" } });
+    this.world = this.stage.createDiv({ cls: "pcanvas-world" });
+    const svg = this.world.createSvg("svg", { cls: "pcanvas-edges", attr: { "aria-hidden": "true" } });
+    this.edgesSvg = svg;
+    this.nodesLayer = this.world.createDiv({ cls: "pcanvas-nodes" });
+    this.minimap = this.stage.createDiv({ cls: "pcanvas-minimap", attr: { role: "region", "aria-label": PCANVAS_COPY.a11yMinimap } });
+    this.minimapGraph = this.minimap.createDiv({ cls: "pcanvas-minimap-graph" });
+    this.minimapFrame = this.minimap.createDiv({ cls: "pcanvas-minimap-frame" });
+    this.liveRegion = this.root.createDiv({ cls: "pcanvas-live", attr: { "aria-live": "polite", role: "status" } });
+    this.installInteraction();
+    this.installCamera();
+  }
+  buildToolbar(bar) {
+    bar.setAttr("role", "toolbar");
+    bar.setAttr("aria-label", PCANVAS_COPY.a11yToolbar);
+    const search = bar.createDiv({ cls: "pcanvas-toolbar-search" });
+    this.searchInput = search.createEl("input", {
+      type: "search",
+      cls: "pcanvas-search-input",
+      attr: {
+        placeholder: PCANVAS_COPY.searchPlaceholder,
+        "aria-label": PCANVAS_COPY.searchInputAriaLabel
+      }
+    });
+    this.searchInput.addEventListener("input", () => {
+      if (!this.searchInput) return;
+      this.filter = { ...this.filter, query: this.searchInput.value };
+      this.applyFilterChange();
+    });
+    const typeWrap = bar.createDiv({ cls: "pcanvas-toolbar-filter" });
+    typeWrap.createEl("label", { cls: "pcanvas-filter-label", text: PCANVAS_COPY.filterTypeLabel });
+    this.filterTypeSelect = typeWrap.createEl("select", { cls: "pcanvas-filter-type" });
+    const typeOptions = [
+      ["all", PCANVAS_COPY.filterTypeAll],
+      ["papers", PCANVAS_COPY.filterTypePapers],
+      ["projects", PCANVAS_COPY.filterTypeProjects],
+      ["terms", PCANVAS_COPY.filterTypeTerms],
+      ["highlights", PCANVAS_COPY.filterTypeHighlights]
+    ];
+    for (const [value, label] of typeOptions) {
+      const opt = this.filterTypeSelect.createEl("option", { value, text: label });
+      if (value === this.filter.type) opt.selected = true;
+    }
+    this.filterTypeSelect.addEventListener("change", () => {
+      if (!this.filterTypeSelect) return;
+      this.filter = { ...this.filter, type: this.filterTypeSelect.value };
+      this.applyFilterChange();
+    });
+    const projWrap = bar.createDiv({ cls: "pcanvas-toolbar-filter" });
+    projWrap.createEl("label", { cls: "pcanvas-filter-label", text: PCANVAS_COPY.filterProjectLabel });
+    this.filterProjectSelect = projWrap.createEl("select", { cls: "pcanvas-filter-project" });
+    this.filterProjectSelect.addEventListener("change", () => {
+      if (!this.filterProjectSelect) return;
+      const value = this.filterProjectSelect.value;
+      this.filter = { ...this.filter, projectId: value ? value : null };
+      this.applyFilterChange();
+    });
+    const citeWrap = bar.createDiv({ cls: "pcanvas-toolbar-filter" });
+    this.filterCiteAddBox = citeWrap.createEl("input", { type: "checkbox", cls: "pcanvas-filter-cite" });
+    citeWrap.createEl("label", { cls: "pcanvas-filter-label", text: PCANVAS_COPY.filterProvenanceAddedFrom });
+    this.filterCiteAddBox.addEventListener("change", () => {
+      if (!this.filterCiteAddBox) return;
+      this.filter = { ...this.filter, addedFromOnly: this.filterCiteAddBox.checked };
+      this.applyFilterChange();
+    });
+    const presetWrap = bar.createDiv({ cls: "pcanvas-toolbar-preset" });
+    presetWrap.createEl("label", { cls: "pcanvas-filter-label", text: PCANVAS_COPY.toolbarPresetFallback });
+    this.presetSelect = presetWrap.createEl("select", {
+      cls: "pcanvas-preset-select",
+      attr: { "aria-label": PCANVAS_COPY.toolbarPresetTooltip }
+    });
+    for (const preset of SHIPPED_PRESETS) {
+      this.presetSelect.createEl("option", { value: preset.id, text: preset.name });
+    }
+    const hud = bar.createDiv({ cls: "pcanvas-hud" });
+    hud.setAttr("role", "group");
+    hud.setAttr("aria-label", PCANVAS_COPY.a11yHud);
+    const zoomOut = hud.createEl("button", {
+      cls: "pcanvas-hud-btn",
+      text: "-",
+      attr: { type: "button", "aria-label": PCANVAS_COPY.hudZoomOut, title: PCANVAS_COPY.hudZoomOut }
+    });
+    zoomOut.addEventListener("click", () => this.stepZoom(-BUTTON_ZOOM_STEP));
+    const zoomIn = hud.createEl("button", {
+      cls: "pcanvas-hud-btn",
+      text: "+",
+      attr: { type: "button", "aria-label": PCANVAS_COPY.hudZoomIn, title: PCANVAS_COPY.hudZoomIn }
+    });
+    zoomIn.addEventListener("click", () => this.stepZoom(BUTTON_ZOOM_STEP));
+    const reset = hud.createEl("button", {
+      cls: "pcanvas-hud-btn pcanvas-hud-reset",
+      text: PCANVAS_COPY.hudResetView,
+      attr: { type: "button", title: PCANVAS_COPY.hudResetViewTooltip }
+    });
+    reset.addEventListener("click", () => this.resetView());
+    const toggleMm = hud.createEl("button", {
+      cls: "pcanvas-hud-btn pcanvas-hud-minimap",
+      text: PCANVAS_COPY.hudHideMinimap,
+      attr: { type: "button" }
+    });
+    toggleMm.addEventListener("click", () => {
+      this.minimapHidden = !this.minimapHidden;
+      toggleMm.textContent = this.minimapHidden ? PCANVAS_COPY.hudShowMinimap : PCANVAS_COPY.hudHideMinimap;
+      if (this.minimap && this.camera) {
+        setSurfaceVisible(this.minimap, !this.minimapHidden, this.camera.prefersReducedMotion);
+      } else if (this.minimap) {
+        this.minimap.hidden = this.minimapHidden;
+      }
+    });
+  }
+  // --- Interaction --------------------------------------------------------
+  installInteraction() {
+    var _a, _b, _c, _d;
+    const stage = this.stage;
+    if (!stage) return;
+    stage.addEventListener(
+      "wheel",
+      (ev) => {
+        var _a2;
+        ev.preventDefault();
+        (_a2 = this.camera) == null ? void 0 : _a2.pingWheelGesture();
+        if (ev.ctrlKey || ev.metaKey) {
+          const dz = -Math.sign(ev.deltaY) * WHEEL_ZOOM_STEP;
+          this.zoomAt(ev.offsetX, ev.offsetY, dz);
+        } else {
+          const scale = Math.pow(2, this.viewport.zoom);
+          this.viewport = {
+            x: this.viewport.x + ev.deltaX / scale,
+            y: this.viewport.y + ev.deltaY / scale,
+            zoom: this.viewport.zoom
+          };
+          this.applyViewport(this.viewport);
+        }
+      },
+      { passive: false }
+    );
+    let dragStart = null;
+    stage.addEventListener("pointerdown", (ev) => {
+      var _a2;
+      if (ev.button !== 0 && ev.button !== 1) return;
+      const target = ev.target;
+      if (target && target.closest(".pcanvas-node")) return;
+      dragStart = { x: ev.clientX, y: ev.clientY, vp: { ...this.viewport } };
+      stage.setPointerCapture(ev.pointerId);
+      (_a2 = this.camera) == null ? void 0 : _a2.beginPointerGesture();
+    });
+    stage.addEventListener("pointermove", (ev) => {
+      if (!dragStart) return;
+      const scale = Math.pow(2, this.viewport.zoom);
+      this.viewport = {
+        x: dragStart.vp.x - (ev.clientX - dragStart.x) / scale,
+        y: dragStart.vp.y - (ev.clientY - dragStart.y) / scale,
+        zoom: this.viewport.zoom
+      };
+      this.applyViewport(this.viewport);
+    });
+    const endDrag = () => {
+      var _a2;
+      dragStart = null;
+      (_a2 = this.camera) == null ? void 0 : _a2.endPointerGesture();
+    };
+    stage.addEventListener("pointerup", endDrag);
+    stage.addEventListener("pointercancel", endDrag);
+    stage.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && this.focusStack.length > 0) {
+        ev.preventDefault();
+        this.stepBack();
+        return;
+      }
+      if (ev.key === "+" || ev.key === "=" && ev.shiftKey) {
+        ev.preventDefault();
+        this.stepZoom(BUTTON_ZOOM_STEP);
+        return;
+      }
+      if (ev.key === "-" || ev.key === "_") {
+        ev.preventDefault();
+        this.stepZoom(-BUTTON_ZOOM_STEP);
+        return;
+      }
+    });
+    if (this.minimapGraph) {
+      let scrubbing = false;
+      const scrub = (ev) => {
+        if (!this.document || !this.minimap) return;
+        const rect = this.minimap.getBoundingClientRect();
+        const x = ev.clientX - rect.left;
+        const y = ev.clientY - rect.top;
+        const bbox = documentBBox(this.document.nodes);
+        if (!bbox) return;
+        const size2 = { width: rect.width, height: rect.height };
+        const mm = buildMinimap(this.document, this.viewport, this.stageSize(), size2);
+        if (mm.scale <= 0) return;
+        const margin = 4;
+        const canvasX = (x - margin) / mm.scale + bbox.minX;
+        const canvasY = (y - margin) / mm.scale + bbox.minY;
+        this.viewport = { x: canvasX, y: canvasY, zoom: this.viewport.zoom };
+        this.applyViewport(this.viewport);
+      };
+      (_a = this.minimap) == null ? void 0 : _a.addEventListener("pointerdown", (ev) => {
+        if (ev.button !== 0) return;
+        scrubbing = true;
+        this.minimap.setPointerCapture(ev.pointerId);
+        scrub(ev);
+      });
+      (_b = this.minimap) == null ? void 0 : _b.addEventListener("pointermove", (ev) => {
+        if (scrubbing) scrub(ev);
+      });
+      const end = () => {
+        scrubbing = false;
+      };
+      (_c = this.minimap) == null ? void 0 : _c.addEventListener("pointerup", end);
+      (_d = this.minimap) == null ? void 0 : _d.addEventListener("pointercancel", end);
+    }
+  }
+  installCamera() {
+    if (!this.stage || !this.world) return;
+    const win = this.stage.ownerDocument.defaultView || window;
+    this.camera = new PcanvasCameraEngine({
+      win,
+      stageEl: this.stage,
+      viewEl: this.world,
+      getViewport: () => ({ ...this.viewport }),
+      applyViewport: (v) => {
+        this.viewport = { ...v };
+        this.renderViewport();
+      },
+      getAnimateSetting: () => this.host.getAnimateZoom(),
+      getNodeCount: () => this.document ? this.document.nodes.length : 0
+    });
+  }
+  // --- Rendering ----------------------------------------------------------
+  renderAll() {
+    this.renderToolbarOptions();
+    this.renderStageState();
+    this.renderEdges();
+    this.renderNodes();
+    this.renderMinimap();
+    this.renderViewport();
+  }
+  renderToolbarOptions() {
+    if (!this.filterProjectSelect) return;
+    const select = this.filterProjectSelect;
+    while (select.firstChild) select.removeChild(select.firstChild);
+    select.createEl("option", { value: "", text: PCANVAS_COPY.filterProjectAll });
+    if (this.document) {
+      for (const n of this.document.nodes) {
+        if (n.type !== "group") continue;
+        const opt = select.createEl("option", { value: n.id, text: n.label });
+        if (this.filter.projectId === n.id) opt.selected = true;
+      }
+    }
+    if (this.presetSelect) {
+      const current = this.document ? documentPresetId(this.document) : DEFAULT_PRESET_ID;
+      for (const opt of Array.from(this.presetSelect.options)) {
+        opt.selected = opt.value === current;
+      }
+    }
+  }
+  renderStageState() {
+    if (!this.root) return;
+    this.root.dataset.lod = lodLevel(this.viewport.zoom);
+    if (this.document) {
+      this.root.dataset.state = "ok";
+    } else {
+      this.root.dataset.state = this.parseReason;
+    }
+  }
+  renderEdges() {
+    const svg = this.edgesSvg;
+    if (!svg) return;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (!this.document) return;
+    const nodes = new Map(this.document.nodes.map((n) => [n.id, n]));
+    const bbox = documentBBox(this.document.nodes);
+    if (!bbox) return;
+    svg.setAttribute("width", String(bbox.maxX - bbox.minX));
+    svg.setAttribute("height", String(bbox.maxY - bbox.minY));
+    svg.setAttribute("viewBox", `${bbox.minX} ${bbox.minY} ${bbox.maxX - bbox.minX} ${bbox.maxY - bbox.minY}`);
+    for (const e of this.document.edges) {
+      if (!this.visibility.visibleEdges.has(e.id)) continue;
+      const from = nodes.get(e.fromNode);
+      const to = nodes.get(e.toNode);
+      if (!from || !to) continue;
+      const style = edgeStyle(e);
+      const p1 = sidePoint(from, e.fromSide);
+      const p2 = sidePoint(to, e.toSide);
+      const classes = ["pcanvas-edge", `pcanvas-edge-${style.kind}`];
+      if (style.arrow) classes.push("pcanvas-edge-arrow");
+      const line = svg.createSvg("path", {
+        cls: classes.join(" "),
+        attr: {
+          d: `M${p1.x} ${p1.y} L${p2.x} ${p2.y}`,
+          ...style.dashed ? { "stroke-dasharray": "5 3" } : {}
+        }
+      });
+      void line;
+    }
+  }
+  renderNodes() {
+    const layer = this.nodesLayer;
+    if (!layer) return;
+    layer.empty();
+    if (!this.document) {
+      this.renderEmptyState(layer);
+      return;
+    }
+    for (const n of this.document.nodes) {
+      if (!this.visibility.visibleNodes.has(n.id)) continue;
+      const el = this.renderNode(n);
+      layer.appendChild(el);
+    }
+  }
+  renderNode(node) {
+    var _a, _b;
+    const el = createDiv();
+    el.classList.add("pcanvas-node");
+    el.classList.add(`pcanvas-node-${node.type}`);
+    const kind = (_b = (_a = node.paperCollege) == null ? void 0 : _a.kind) != null ? _b : null;
+    if (kind) {
+      el.classList.add(`pcanvas-node-kind-${kind}`);
+      el.dataset.paperKind = kind;
+    }
+    el.dataset.nodeId = node.id;
+    el.style.setProperty("left", `${node.x}px`);
+    el.style.setProperty("top", `${node.y}px`);
+    el.style.setProperty("width", `${node.width}px`);
+    el.style.setProperty("height", `${node.height}px`);
+    if (node.color) el.style.setProperty("--pcanvas-node-color", node.color);
+    const label = nodeLabel(node);
+    const title = el.createDiv({ cls: "pcanvas-node-title", text: label });
+    title.setAttr("aria-label", label);
+    if (this.visibility.queryMatches.has(node.id)) {
+      el.classList.add("is-match");
+    }
+    if (this.selectedNodeId === node.id) {
+      el.classList.add("is-selected");
+    }
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      this.selectedNodeId = node.id;
+      this.renderNodes();
+    });
+    el.addEventListener("dblclick", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      void this.activateNode(node);
+    });
+    el.tabIndex = 0;
+    el.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        void this.activateNode(node);
+      }
+    });
+    return el;
+  }
+  renderEmptyState(layer) {
+    const state = layer.createDiv({ cls: "pcanvas-empty" });
+    switch (this.parseReason) {
+      case "empty":
+        state.createEl("h3", { text: PCANVAS_COPY.emptyLibraryTitle });
+        state.createEl("p", { text: PCANVAS_COPY.emptyLibraryBody });
+        break;
+      case "unsupported-version":
+        state.createEl("h3", { text: PCANVAS_COPY.errorMalformedTitle });
+        state.createEl("p", { text: PCANVAS_COPY.errorUnsupportedVersionBody });
+        break;
+      case "invalid-json":
+      case "not-paper-canvas":
+      default:
+        state.createEl("h3", { text: PCANVAS_COPY.errorMalformedTitle });
+        state.createEl("p", { text: PCANVAS_COPY.errorMalformedBody });
+        break;
+    }
+  }
+  renderMinimap() {
+    if (!this.minimap || !this.minimapGraph || !this.minimapFrame) return;
+    this.minimap.hidden = this.minimapHidden || !this.document;
+    if (!this.document || this.minimapHidden) return;
+    const rect = this.minimap.getBoundingClientRect();
+    const size2 = { width: rect.width || 160, height: rect.height || 120 };
+    const mm = buildMinimap(this.document, this.viewport, this.stageSize(), size2);
+    this.minimapGraph.empty();
+    for (const r of mm.rects) {
+      const el = this.minimapGraph.createDiv({ cls: "pcanvas-minimap-node" });
+      if (r.kind) el.classList.add(`pcanvas-minimap-node-${r.kind}`);
+      el.style.left = `${r.x}px`;
+      el.style.top = `${r.y}px`;
+      el.style.width = `${r.width}px`;
+      el.style.height = `${r.height}px`;
+    }
+    this.minimapFrame.style.left = `${mm.viewport.x}px`;
+    this.minimapFrame.style.top = `${mm.viewport.y}px`;
+    this.minimapFrame.style.width = `${mm.viewport.width}px`;
+    this.minimapFrame.style.height = `${mm.viewport.height}px`;
+  }
+  renderViewport() {
+    if (!this.world || !this.stage) return;
+    const size2 = this.stageSize();
+    const scale = Math.pow(2, this.viewport.zoom);
+    const tx = size2.width / 2 - this.viewport.x * scale;
+    const ty = size2.height / 2 - this.viewport.y * scale;
+    this.world.style.setProperty("--pcanvas-world-transform", `translate(${tx}px, ${ty}px) scale(${scale})`);
+    this.world.style.setProperty("transform", `translate(${tx}px, ${ty}px) scale(${scale})`);
+    this.renderStageState();
+    this.renderMinimap();
+  }
+  // --- Interaction helpers -----------------------------------------------
+  applyFilterChange() {
+    this.recomputeVisibility();
+    this.renderNodes();
+    this.renderEdges();
+    if (isFilterEmpty(this.filter)) {
+      this.announce(PCANVAS_COPY.liveFiltersCleared);
+    } else if (this.visibility.visibleNodes.size === 0 && this.filter.query.length > 0) {
+      this.announce(PCANVAS_COPY.liveSearchNoMatches);
+    }
+  }
+  recomputeVisibility() {
+    if (!this.document) {
+      this.visibility = {
+        visibleNodes: /* @__PURE__ */ new Set(),
+        visibleEdges: /* @__PURE__ */ new Set(),
+        queryMatches: /* @__PURE__ */ new Set()
+      };
+      return;
+    }
+    this.visibility = computeVisibility(this.document, this.filter);
+  }
+  stepZoom(delta) {
+    const next = clamp3(this.viewport.zoom + delta, MIN_ZOOM, MAX_ZOOM);
+    const target = { x: this.viewport.x, y: this.viewport.y, zoom: next };
+    if (this.camera) {
+      this.camera.flyTo(target, "zoom-step");
+    } else {
+      this.applyViewport(target);
+    }
+  }
+  zoomAt(offsetX, offsetY, delta) {
+    const size2 = this.stageSize();
+    const prevScale = Math.pow(2, this.viewport.zoom);
+    const nextZoom = clamp3(this.viewport.zoom + delta, MIN_ZOOM, MAX_ZOOM);
+    const nextScale = Math.pow(2, nextZoom);
+    const canvasX = this.viewport.x + (offsetX - size2.width / 2) / prevScale;
+    const canvasY = this.viewport.y + (offsetY - size2.height / 2) / prevScale;
+    this.viewport = {
+      x: canvasX - (offsetX - size2.width / 2) / nextScale,
+      y: canvasY - (offsetY - size2.height / 2) / nextScale,
+      zoom: nextZoom
+    };
+    this.applyViewport(this.viewport);
+  }
+  applyViewport(v) {
+    if (!sameViewport(this.viewport, v)) {
+      this.viewport = { ...v };
+    }
+    this.renderViewport();
+  }
+  resetView() {
+    const target = this.computeFitViewport();
+    if (!target || !this.camera) return;
+    this.focusStack = [];
+    this.camera.flyTo(target, "reset");
+    this.announce(PCANVAS_COPY.liveViewReset);
+  }
+  stepBack() {
+    const target = this.focusStack.pop();
+    if (!target || !this.camera) return;
+    this.camera.flyTo(target, "step-back");
+  }
+  focusNode(node) {
+    var _a, _b, _c;
+    const bbox = (_c = subsetBBox((_b = (_a = this.document) == null ? void 0 : _a.nodes) != null ? _b : [], /* @__PURE__ */ new Set([node.id]))) != null ? _c : nodeBBox2(node);
+    const target = fitToBBox(bbox, this.stageSize(), 96);
+    if (!target || !this.camera) return;
+    this.focusStack.push({ ...this.viewport });
+    this.camera.flyTo(target, "focus");
+  }
+  async activateNode(node) {
+    const target = nodeOpenTarget(node);
+    if (target.kind === "none") return;
+    if (target.kind === "canvas" || target.kind === "paper" || target.kind === "note") {
+      await this.openVaultPath(target.path);
+      return;
+    }
+    if (target.kind === "paper-url" && target.paperId) {
+      const base = this.host.getBaseUrl() || DEFAULT_BASE_URL;
+      window.open(libraryUrl(base, target.paperId), "_blank");
+    }
+    if (node.type === "group") this.focusNode(node);
+  }
+  async openVaultPath(syncFolderRelativePath) {
+    const folder = this.resolveSyncFolder();
+    const joined = folder ? `${folder}/${syncFolderRelativePath}`.replace(/\/+/g, "/") : syncFolderRelativePath;
+    const normalized = (0, import_obsidian6.normalizePath)(joined);
+    const file = this.app.vault.getAbstractFileByPath(normalized);
+    if (file instanceof import_obsidian6.TFile) {
+      await this.app.workspace.getLeaf(false).openFile(file);
+      return;
+    }
+    await this.app.workspace.openLinkText(syncFolderRelativePath, folder != null ? folder : "", false);
+  }
+  /** The folder a `.pcanvas` lives in — its sync folder, by convention. */
+  resolveSyncFolder() {
+    if (!this.file) return null;
+    const idx = this.file.path.lastIndexOf("/");
+    if (idx <= 0) return null;
+    const dir = this.file.path.slice(0, idx);
+    const parts = dir.split("/");
+    while (parts.length > 0) {
+      const candidate = parts.join("/");
+      if (candidate.length === 0) return null;
+      const last = parts[parts.length - 1];
+      if (last === "Papers" || last === "Projects" || last === "Terms" || last === "Glossary") {
+        parts.pop();
+        continue;
+      }
+      return candidate;
+    }
+    return null;
+  }
+  computeFitViewport() {
+    if (!this.document) return null;
+    const bbox = documentBBox(this.document.nodes);
+    if (!bbox) return null;
+    return fitToBBox(bbox, this.stageSize(), 64);
+  }
+  stageSize() {
+    if (!this.stage) return { width: 1e3, height: 800 };
+    const rect = this.stage.getBoundingClientRect();
+    return {
+      width: rect.width || 1e3,
+      height: rect.height || 800
+    };
+  }
+  announce(text) {
+    if (!this.liveRegion) return;
+    this.liveRegion.textContent = "";
+    const message = text;
+    void Promise.resolve().then(() => {
+      if (this.liveRegion) this.liveRegion.textContent = message;
+    });
+  }
+};
+function clamp3(value, lo, hi) {
+  return Math.min(hi, Math.max(lo, value));
+}
+function baseName(path) {
+  const last = path.split("/").pop() || path;
+  return last.replace(/\.(pcanvas|canvas)$/, "");
+}
+function nodeLabel(node) {
+  if (node.type === "text") {
+    const first = node.text.split("\n")[0] || "";
+    return first.replace(/^#+\s*/, "").trim();
+  }
+  if (node.type === "group") return node.label;
+  const last = node.file.split("/").pop() || node.file;
+  return last.replace(/\.(md|paper|pcanvas|canvas)$/, "");
+}
+function sidePoint(node, side) {
+  const cx = node.x + node.width / 2;
+  const cy = node.y + node.height / 2;
+  switch (side) {
+    case "top":
+      return { x: cx, y: node.y };
+    case "bottom":
+      return { x: cx, y: node.y + node.height };
+    case "left":
+      return { x: node.x, y: cy };
+    case "right":
+      return { x: node.x + node.width, y: cy };
+  }
+}
+function isViewport(value) {
+  if (!value || typeof value !== "object") return false;
+  const v = value;
+  return typeof v.x === "number" && typeof v.y === "number" && typeof v.zoom === "number" && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.zoom);
+}
+
+// src/pdf-view.ts
+var import_obsidian7 = require("obsidian");
+var ZOOM_MIN2 = 0.5;
+var ZOOM_MAX2 = 2.5;
+var ZOOM_STEP2 = 0.25;
+var DEFAULT_ZOOM2 = 1.1;
+var PaperPdfView = class extends import_obsidian7.ItemView {
   constructor(leaf2, host) {
     super(leaf2);
     this.host = host;
     this.paperId = "";
     this.paperTitle = "";
-    this.zoom = DEFAULT_ZOOM;
+    this.zoom = DEFAULT_ZOOM2;
     this.pageCount = null;
     this.currentPage = 1;
     this.blobUrls = [];
@@ -4953,13 +8100,13 @@ var PaperPdfView = class extends import_obsidian4.ItemView {
       attr: { type: "button", "aria-label": PLUGIN_COPY.pdfZoomIn }
     });
     const zoomEnabled = (_c = options == null ? void 0 : options.zoomEnabled) != null ? _c : Boolean(this.pdfBytes);
-    zoomOut.disabled = !zoomEnabled || this.zoom <= ZOOM_MIN;
-    zoomIn.disabled = !zoomEnabled || this.zoom >= ZOOM_MAX;
+    zoomOut.disabled = !zoomEnabled || this.zoom <= ZOOM_MIN2;
+    zoomIn.disabled = !zoomEnabled || this.zoom >= ZOOM_MAX2;
     zoomOut.addEventListener("click", () => {
-      void this.setZoom(this.zoom - ZOOM_STEP);
+      void this.setZoom(this.zoom - ZOOM_STEP2);
     });
     zoomIn.addEventListener("click", () => {
-      void this.setZoom(this.zoom + ZOOM_STEP);
+      void this.setZoom(this.zoom + ZOOM_STEP2);
     });
     const openBtn = toolbar.createEl("button", {
       cls: "paper-pdf-open-in-paper",
@@ -5054,7 +8201,7 @@ var PaperPdfView = class extends import_obsidian4.ItemView {
     });
   }
   async setZoom(next) {
-    this.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+    this.zoom = Math.min(ZOOM_MAX2, Math.max(ZOOM_MIN2, next));
     if (this.pdfBytes) {
       await this.paintPages(this.pdfBytes, { keepBanner: true });
     }
@@ -5201,14 +8348,14 @@ var PaperPdfView = class extends import_obsidian4.ItemView {
 var pdfjsModule = null;
 async function loadPdfjs() {
   if (!pdfjsModule) {
-    pdfjsModule = await (0, import_obsidian4.loadPdfJs)();
+    pdfjsModule = await (0, import_obsidian7.loadPdfJs)();
   }
   return pdfjsModule;
 }
 
 // src/picker.ts
-var import_obsidian5 = require("obsidian");
-var PaperPickerModal = class extends import_obsidian5.FuzzySuggestModal {
+var import_obsidian8 = require("obsidian");
+var PaperPickerModal = class extends import_obsidian8.FuzzySuggestModal {
   constructor(app, papers, onPick) {
     super(app);
     this.papers = papers;
@@ -5227,7 +8374,7 @@ var PaperPickerModal = class extends import_obsidian5.FuzzySuggestModal {
     this.onPick(paper);
   }
 };
-var EmptyPaperPickerModal = class extends import_obsidian5.Modal {
+var EmptyPaperPickerModal = class extends import_obsidian8.Modal {
   constructor(app, onSync) {
     super(app);
     this.onSync = onSync;
@@ -5240,7 +8387,7 @@ var EmptyPaperPickerModal = class extends import_obsidian5.Modal {
       cls: "paper-modal-body",
       text: PLUGIN_COPY.pickerEmpty
     });
-    new import_obsidian5.Setting(contentEl).addButton((btn) => {
+    new import_obsidian8.Setting(contentEl).addButton((btn) => {
       btn.setButtonText(PLUGIN_COPY.cancel);
       btn.onClick(() => this.close());
     }).addButton((btn) => {
@@ -5257,10 +8404,10 @@ var EmptyPaperPickerModal = class extends import_obsidian5.Modal {
 };
 
 // src/settings-tab.ts
-var import_obsidian7 = require("obsidian");
+var import_obsidian10 = require("obsidian");
 
 // src/canvas-settings.ts
-var import_obsidian6 = require("obsidian");
+var import_obsidian9 = require("obsidian");
 
 // src/canvas/preview.ts
 var PREVIEW_PRESET_COLORS = {
@@ -5281,7 +8428,7 @@ var DEFAULT_PREVIEW_SIZE = { maxWidth: 640, maxHeight: 420, padding: 12 };
 function round2(n) {
   return Math.round(n * 100) / 100;
 }
-function sidePoint(node, side) {
+function sidePoint2(node, side) {
   switch (side) {
     case "top":
       return { x: node.x + node.width / 2, y: node.y };
@@ -5347,8 +8494,8 @@ function buildPreviewModel(document2, size2 = DEFAULT_PREVIEW_SIZE) {
     const from = byId2.get(e.fromNode);
     const to = byId2.get(e.toNode);
     if (!from || !to) continue;
-    const a = sidePoint(from, e.fromSide);
-    const b = sidePoint(to, e.toSide);
+    const a = sidePoint2(from, e.fromSide);
+    const b = sidePoint2(to, e.toSide);
     edges.push({
       id: e.id,
       x1: tx(a.x),
@@ -5486,7 +8633,7 @@ var CanvasLayoutSection = class {
     this.resetButton = null;
     this.editedBadge = null;
     this.preview = null;
-    this.commitSoon = (0, import_obsidian6.debounce)(() => void this.commit(), TEXT_DEBOUNCE_MS, true);
+    this.commitSoon = (0, import_obsidian9.debounce)(() => void this.commit(), TEXT_DEBOUNCE_MS, true);
     this.draft = plugin.activeCanvasPreset();
   }
   /** Renders the whole section into `root` (cleared first). */
@@ -5496,9 +8643,9 @@ var CanvasLayoutSection = class {
     root.addClass("paper-canvas-settings");
     this.draft = this.plugin.activeCanvasPreset();
     const store = this.plugin.settings.canvasPresets;
-    new import_obsidian6.Setting(root).setName(CANVAS_SETTINGS_COPY.title).setHeading();
+    new import_obsidian9.Setting(root).setName(CANVAS_SETTINGS_COPY.title).setHeading();
     root.createEl("p", { cls: "paper-setting-note", text: CANVAS_SETTINGS_COPY.intro });
-    new import_obsidian6.Setting(root).setName(CANVAS_SETTINGS_COPY.preset).setDesc(this.draft.description).addDropdown((dd) => {
+    new import_obsidian9.Setting(root).setName(CANVAS_SETTINGS_COPY.preset).setDesc(this.draft.description).addDropdown((dd) => {
       for (const preset of listPresets(store)) {
         dd.addOption(preset.id, preset.name);
       }
@@ -5508,7 +8655,7 @@ var CanvasLayoutSection = class {
         this.rerender();
       });
     });
-    new import_obsidian6.Setting(root).setName(CANVAS_SETTINGS_COPY.reset).setDesc(CANVAS_SETTINGS_COPY.resetDesc).addButton((btn) => {
+    new import_obsidian9.Setting(root).setName(CANVAS_SETTINGS_COPY.reset).setDesc(CANVAS_SETTINGS_COPY.resetDesc).addButton((btn) => {
       this.resetButton = btn;
       btn.setButtonText(CANVAS_SETTINGS_COPY.reset);
       btn.setDisabled(!this.isEdited());
@@ -5518,7 +8665,7 @@ var CanvasLayoutSection = class {
         this.rerender();
       });
     });
-    new import_obsidian6.Setting(root).setName(CANVAS_SETTINGS_COPY.resync).setDesc(CANVAS_SETTINGS_COPY.resyncDesc).addButton((btn) => {
+    new import_obsidian9.Setting(root).setName(CANVAS_SETTINGS_COPY.resync).setDesc(CANVAS_SETTINGS_COPY.resyncDesc).addButton((btn) => {
       btn.setButtonText(this.plugin.syncing ? CANVAS_SETTINGS_COPY.resyncBusy : CANVAS_SETTINGS_COPY.resync);
       btn.setCta();
       btn.setDisabled(this.plugin.syncing);
@@ -5597,7 +8744,7 @@ var CanvasLayoutSection = class {
     this.dropdown(st, CANVAS_SETTINGS_COPY.depth, CANVAS_SETTINGS_COPY.depthDesc, CANVAS_OPTION_LABELS.depth, () => String(d().structure.depth), (v) => {
       d().structure.depth = v === "2" ? 2 : 3;
     });
-    new import_obsidian6.Setting(st).setName(CANVAS_SETTINGS_COPY.emitTitle).setHeading();
+    new import_obsidian9.Setting(st).setName(CANVAS_SETTINGS_COPY.emitTitle).setHeading();
     for (const level of CANVAS_LEVELS) {
       this.toggle(st, EMIT_LABELS[level], "", () => d().structure.emit[level], (v) => d().structure.emit[level] = v);
     }
@@ -5629,7 +8776,7 @@ var CanvasLayoutSection = class {
       d().layout.sizing = v;
     });
     this.number(la, CANVAS_SETTINGS_COPY.maxLines, CANVAS_SETTINGS_COPY.maxLinesDesc, () => d().layout.maxLines, (v) => d().layout.maxLines = v);
-    new import_obsidian6.Setting(la).setName(CANVAS_SETTINGS_COPY.sizesTitle).setDesc(CANVAS_SETTINGS_COPY.sizesDesc).setHeading();
+    new import_obsidian9.Setting(la).setName(CANVAS_SETTINGS_COPY.sizesTitle).setDesc(CANVAS_SETTINGS_COPY.sizesDesc).setHeading();
     for (const kind of STYLED_KINDS) {
       this.sizeRow(la, CANVAS_KIND_LABELS[kind], () => d().layout.sizes[kind]);
     }
@@ -5647,11 +8794,11 @@ var CanvasLayoutSection = class {
     this.dropdown(lo, CANVAS_SETTINGS_COPY.colorMode, "", CANVAS_OPTION_LABELS.colorMode, () => d().look.colorMode, (v) => {
       d().look.colorMode = v;
     });
-    new import_obsidian6.Setting(lo).setName(CANVAS_SETTINGS_COPY.kindColorsTitle).setHeading();
+    new import_obsidian9.Setting(lo).setName(CANVAS_SETTINGS_COPY.kindColorsTitle).setHeading();
     for (const kind of STYLED_KINDS) {
       this.color(lo, CANVAS_KIND_LABELS[kind], () => d().look.kindColors[kind], (v) => d().look.kindColors[kind] = v);
     }
-    new import_obsidian6.Setting(lo).setName(CANVAS_SETTINGS_COPY.levelColorsTitle).setHeading();
+    new import_obsidian9.Setting(lo).setName(CANVAS_SETTINGS_COPY.levelColorsTitle).setHeading();
     for (const level of [0, 1, 2, 3]) {
       this.color(lo, canvasLevelColorLabel(level), () => d().look.levelColors[level], (v) => d().look.levelColors[level] = v);
     }
@@ -5685,7 +8832,7 @@ var CanvasLayoutSection = class {
   }
   // --- Controls -------------------------------------------------------------------
   dropdown(parent, name, desc, options, get, set) {
-    new import_obsidian6.Setting(parent).setName(name).setDesc(desc).addDropdown((dd) => {
+    new import_obsidian9.Setting(parent).setName(name).setDesc(desc).addDropdown((dd) => {
       dd.addOptions(options);
       dd.setValue(get());
       dd.onChange((value) => {
@@ -5695,7 +8842,7 @@ var CanvasLayoutSection = class {
     });
   }
   toggle(parent, name, desc, get, set) {
-    new import_obsidian6.Setting(parent).setName(name).setDesc(desc).addToggle((t) => {
+    new import_obsidian9.Setting(parent).setName(name).setDesc(desc).addToggle((t) => {
       t.setValue(get());
       t.onChange((value) => {
         set(value);
@@ -5704,7 +8851,7 @@ var CanvasLayoutSection = class {
     });
   }
   text(parent, name, desc, get, set) {
-    new import_obsidian6.Setting(parent).setName(name).setDesc(desc).addText((t) => {
+    new import_obsidian9.Setting(parent).setName(name).setDesc(desc).addText((t) => {
       t.setValue(get());
       t.onChange((value) => {
         set(value);
@@ -5717,7 +8864,7 @@ var CanvasLayoutSection = class {
     });
   }
   number(parent, name, desc, get, set) {
-    new import_obsidian6.Setting(parent).setName(name).setDesc(desc).addText((t) => {
+    new import_obsidian9.Setting(parent).setName(name).setDesc(desc).addText((t) => {
       t.inputEl.type = "number";
       t.inputEl.addClass("paper-canvas-number");
       t.setValue(String(get()));
@@ -5735,7 +8882,7 @@ var CanvasLayoutSection = class {
   }
   /** Four number inputs (min/max width/height) for one kind's card size. */
   sizeRow(parent, name, get) {
-    const setting = new import_obsidian6.Setting(parent).setName(name);
+    const setting = new import_obsidian9.Setting(parent).setName(name);
     setting.controlEl.addClass("paper-canvas-size-row");
     const fields = [
       ["minWidth", CANVAS_SETTINGS_COPY.minWidth],
@@ -5767,7 +8914,7 @@ var CanvasLayoutSection = class {
   /** Obsidian preset colour (1–6) or a custom hex with a colour picker. */
   color(parent, name, get, set) {
     var _a;
-    const setting = new import_obsidian6.Setting(parent).setName(name);
+    const setting = new import_obsidian9.Setting(parent).setName(name);
     const current = get();
     const isPreset = current.length === 1;
     let lastHex = isPreset ? DEFAULT_CUSTOM_HEX : current;
@@ -5815,9 +8962,9 @@ var CanvasLayoutSection = class {
   // --- Preview ---------------------------------------------------------------------
   renderPreview(root) {
     const wrap = root.createDiv({ cls: "paper-canvas-preview" });
-    new import_obsidian6.Setting(wrap).setName(CANVAS_SETTINGS_COPY.previewTitle).setDesc(CANVAS_SETTINGS_COPY.previewDesc).setHeading();
+    new import_obsidian9.Setting(wrap).setName(CANVAS_SETTINGS_COPY.previewTitle).setDesc(CANVAS_SETTINGS_COPY.previewDesc).setHeading();
     let fileDropdown = null;
-    new import_obsidian6.Setting(wrap).setName(CANVAS_SETTINGS_COPY.previewFile).addDropdown((dd) => {
+    new import_obsidian9.Setting(wrap).setName(CANVAS_SETTINGS_COPY.previewFile).addDropdown((dd) => {
       fileDropdown = dd;
       dd.selectEl.setAttribute("aria-label", CANVAS_SETTINGS_COPY.previewFile);
       dd.onChange((path) => {
@@ -5825,7 +8972,7 @@ var CanvasLayoutSection = class {
         this.refreshPreview();
       });
     });
-    new import_obsidian6.Setting(wrap).setName(CANVAS_SETTINGS_COPY.previewMode).addDropdown((dd) => {
+    new import_obsidian9.Setting(wrap).setName(CANVAS_SETTINGS_COPY.previewMode).addDropdown((dd) => {
       dd.addOption("drawing", CANVAS_SETTINGS_COPY.previewModeDrawing);
       dd.addOption("outline", CANVAS_SETTINGS_COPY.previewModeOutline);
       dd.setValue(this.previewMode);
@@ -5900,7 +9047,7 @@ var CanvasLayoutSection = class {
 };
 
 // src/settings-tab.ts
-var PaperSettingTab = class extends import_obsidian7.PluginSettingTab {
+var PaperSettingTab = class extends import_obsidian10.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -5911,23 +9058,23 @@ var PaperSettingTab = class extends import_obsidian7.PluginSettingTab {
     containerEl.empty();
     const connected = this.plugin.isConnected();
     const settings = this.plugin.settings;
-    new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.connectionTitle).setHeading();
+    new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.connectionTitle).setHeading();
     if (connected) {
       containerEl.createEl("p", {
         cls: "paper-setting-note",
         text: connectedAs(settings.accountLabel || settings.deviceId)
       });
-      new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.syncNow).addButton((btn) => {
+      new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.syncNow).addButton((btn) => {
         btn.setButtonText(PLUGIN_COPY.syncNow);
         btn.onClick(() => {
           void this.plugin.syncNow();
         });
       });
-      new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.disconnect).addButton((btn) => {
+      new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.disconnect).addButton((btn) => {
         btn.setButtonText(PLUGIN_COPY.disconnect);
         btn.onClick(() => this.plugin.confirmDisconnect());
       });
-      new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.connectionReplace).setDesc(PLUGIN_COPY.connectionReplaceBody).addButton((btn) => {
+      new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.connectionReplace).setDesc(PLUGIN_COPY.connectionReplaceBody).addButton((btn) => {
         btn.setButtonText(PLUGIN_COPY.connectionReplace);
         btn.onClick(() => this.plugin.confirmReplaceConnection());
       });
@@ -5936,19 +9083,19 @@ var PaperSettingTab = class extends import_obsidian7.PluginSettingTab {
         cls: "paper-setting-note",
         text: PLUGIN_COPY.connectionDisconnected
       });
-      new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.connect).addButton((btn) => {
+      new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.connect).addButton((btn) => {
         btn.setButtonText(PLUGIN_COPY.connect);
         btn.onClick(() => this.plugin.startConnect());
       });
       const url = this.plugin.settingsDeepLink();
-      new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.connectionManualUrl).setDesc(url).addButton((btn) => {
+      new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.connectionManualUrl).setDesc(url).addButton((btn) => {
         btn.setButtonText("Copy");
         btn.onClick(async () => {
           await navigator.clipboard.writeText(url);
           btn.setButtonText(PLUGIN_COPY.copied);
         });
       });
-      new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.connectionCodeLabel).setDesc(PLUGIN_COPY.connectionCodeHelp).addText((text) => {
+      new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.connectionCodeLabel).setDesc(PLUGIN_COPY.connectionCodeHelp).addText((text) => {
         text.setPlaceholder("4821 9307 1150");
         text.inputEl.setAttribute("inputmode", "numeric");
         text.inputEl.setAttribute("pattern", "[0-9]*");
@@ -5969,8 +9116,8 @@ var PaperSettingTab = class extends import_obsidian7.PluginSettingTab {
         });
       }
     }
-    new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.folderTitle).setHeading();
-    new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.folderTitle).setDesc(PLUGIN_COPY.folderHelp).addText((text) => {
+    new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.folderTitle).setHeading();
+    new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.folderTitle).setDesc(PLUGIN_COPY.folderHelp).addText((text) => {
       text.setValue(settings.folder);
       text.setDisabled(this.plugin.syncing);
       text.onChange(async (value) => {
@@ -5978,15 +9125,15 @@ var PaperSettingTab = class extends import_obsidian7.PluginSettingTab {
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.syncTitle).setHeading();
-    new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.syncNow).setDesc(connected ? "" : PLUGIN_COPY.syncDisabledHelp).addButton((btn) => {
+    new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.syncTitle).setHeading();
+    new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.syncNow).setDesc(connected ? "" : PLUGIN_COPY.syncDisabledHelp).addButton((btn) => {
       btn.setButtonText(PLUGIN_COPY.syncNow);
       btn.setDisabled(!connected);
       btn.onClick(() => {
         void this.plugin.syncNow();
       });
     });
-    new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.syncStartup).addToggle((toggle) => {
+    new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.syncStartup).addToggle((toggle) => {
       toggle.setValue(settings.syncOnStartup);
       toggle.onChange(async (value) => {
         this.plugin.settings.syncOnStartup = value;
@@ -5998,19 +9145,19 @@ var PaperSettingTab = class extends import_obsidian7.PluginSettingTab {
       text: PLUGIN_COPY.overwriteDisclosure
     });
     this.canvasSection.render(containerEl.createDiv());
-    new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.canvasZoomAnimate).setDesc(PLUGIN_COPY.canvasZoomAnimateHelp).addToggle((toggle) => {
+    new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.canvasZoomAnimate).setDesc(PLUGIN_COPY.canvasZoomAnimateHelp).addToggle((toggle) => {
       toggle.setValue(settings.animateCanvasZoom);
       toggle.onChange(async (value) => {
         this.plugin.settings.animateCanvasZoom = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.pdfTitle).setHeading();
+    new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.pdfTitle).setHeading();
     containerEl.createEl("p", {
       cls: "paper-setting-note",
       text: PLUGIN_COPY.pdfPolicy
     });
-    new import_obsidian7.Setting(containerEl).setName(PLUGIN_COPY.siteUrlTitle).setDesc(PLUGIN_COPY.siteUrlHelp).addText((text) => {
+    new import_obsidian10.Setting(containerEl).setName(PLUGIN_COPY.siteUrlTitle).setDesc(PLUGIN_COPY.siteUrlHelp).addText((text) => {
       text.setValue(settings.baseUrl);
       text.onChange(async (value) => {
         this.plugin.settings.baseUrl = normalizeBaseUrl(value);
@@ -6021,7 +9168,7 @@ var PaperSettingTab = class extends import_obsidian7.PluginSettingTab {
 };
 
 // src/main.ts
-var PaperPlugin = class extends import_obsidian8.Plugin {
+var PaperPlugin = class extends import_obsidian11.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
@@ -6044,6 +9191,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     await this.loadSettings();
     this.settings.baseUrl = normalizeBaseUrl(this.settings.baseUrl);
     this.settings.syncOnStartup = Boolean(this.settings.syncOnStartup);
+    registerPaperIcons();
     this.registerView(PDF_VIEW_TYPE, (leaf2) => {
       return new PaperPdfView(leaf2, {
         getToken: () => this.settings.token,
@@ -6051,6 +9199,24 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
         openConnect: () => this.openConnect()
       });
     });
+    this.registerView(
+      PAPER_VIEW_TYPE,
+      (leaf2) => new PaperReaderView(leaf2, {
+        getToken: () => this.settings.token,
+        getBaseUrl: () => this.settings.baseUrl,
+        openConnect: () => this.openConnect(),
+        openGlossaryNote: (notePath) => void this.openGlossaryNote(notePath)
+      })
+    );
+    this.registerExtensions(["paper"], PAPER_VIEW_TYPE);
+    this.registerView(
+      PCANVAS_VIEW_TYPE,
+      (leaf2) => new PcanvasView(leaf2, {
+        getBaseUrl: () => this.settings.baseUrl,
+        getAnimateZoom: () => this.settings.animateCanvasZoom
+      })
+    );
+    this.registerExtensions(["pcanvas"], PCANVAS_VIEW_TYPE);
     this.registerObsidianProtocolHandler(PDF_PROTOCOL_ACTION, (params) => {
       const paperId = typeof params.paperId === "string" ? params.paperId : "";
       if (!paperId) {
@@ -6152,7 +9318,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     const url = this.settingsDeepLink();
     window.open(url);
     this.openSettings();
-    new import_obsidian8.Notice(`${PLUGIN_COPY.connectionManualUrl} ${url}`);
+    new import_obsidian11.Notice(`${PLUGIN_COPY.connectionManualUrl} ${url}`);
   }
   openConnect() {
     if (this.isConnected()) {
@@ -6172,7 +9338,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     );
     if (!result.ok) {
       this.connectError = exchangeErrorMessage(result.kind);
-      new import_obsidian8.Notice(this.connectError);
+      new import_obsidian11.Notice(this.connectError);
       this.openSettings();
       return;
     }
@@ -6181,7 +9347,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     this.settings.accountLabel = result.accountLabel;
     this.pendingCode = "";
     await this.saveSettings();
-    new import_obsidian8.Notice(PLUGIN_COPY.connectOfferSync);
+    new import_obsidian11.Notice(PLUGIN_COPY.connectOfferSync);
     this.openSettings();
   }
   confirmDisconnect() {
@@ -6193,7 +9359,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
         if (!await this.revokeAndForgetDevice()) {
           return;
         }
-        new import_obsidian8.Notice(PLUGIN_COPY.disconnectDone);
+        new import_obsidian11.Notice(PLUGIN_COPY.disconnectDone);
         this.refreshStatusBar();
       }
     }).open();
@@ -6212,7 +9378,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
       this.settings.deviceId
     );
     if (!revoked.ok) {
-      new import_obsidian8.Notice(PLUGIN_COPY.disconnectFailed);
+      new import_obsidian11.Notice(PLUGIN_COPY.disconnectFailed);
       return false;
     }
     this.settings.token = "";
@@ -6246,7 +9412,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     if (!navigator.onLine) {
       this.syncError = true;
       this.refreshStatusBar();
-      new import_obsidian8.Notice(PLUGIN_COPY.offline);
+      new import_obsidian11.Notice(PLUGIN_COPY.offline);
       return;
     }
     this.syncing = true;
@@ -6260,14 +9426,14 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     if (!fetched.ok) {
       this.syncing = false;
       if (fetched.kind === "auth") {
-        new import_obsidian8.Notice(PLUGIN_COPY.pdfErrorAuth);
+        new import_obsidian11.Notice(PLUGIN_COPY.pdfErrorAuth);
         this.openConnect();
         this.refreshStatusBar();
         return;
       }
       this.syncError = true;
       this.refreshStatusBar();
-      new import_obsidian8.Notice(
+      new import_obsidian11.Notice(
         fetched.kind === "offline" ? PLUGIN_COPY.offline : PLUGIN_COPY.noticeSyncError
       );
       return;
@@ -6290,7 +9456,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     }
     const cached = this.settings.lastPayload;
     if (!cached) {
-      new import_obsidian8.Notice(this.isConnected() ? PLUGIN_COPY.offline : PLUGIN_COPY.canvasResyncNeedsSync);
+      new import_obsidian11.Notice(this.isConnected() ? PLUGIN_COPY.offline : PLUGIN_COPY.canvasResyncNeedsSync);
       return;
     }
     await this.applyPayload(cached, opts, await this.cachedFigureImages(cached));
@@ -6348,7 +9514,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     if (applied.folderError) {
       this.syncError = true;
       this.refreshStatusBar();
-      new import_obsidian8.Notice(applied.folderError);
+      new import_obsidian11.Notice(applied.folderError);
       return;
     }
     if (allOk) {
@@ -6360,9 +9526,9 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
       if (!(opts == null ? void 0 : opts.quiet)) {
         if (plan.emptyGlossary) {
           const extra = first ? ` ${syncSuccessNotice(0, plan.paperCount, true)}` : "";
-          new import_obsidian8.Notice(`${PLUGIN_COPY.noticeSyncEmpty}${first ? extra : ""}`.trim());
+          new import_obsidian11.Notice(`${PLUGIN_COPY.noticeSyncEmpty}${first ? extra : ""}`.trim());
         } else {
-          new import_obsidian8.Notice(
+          new import_obsidian11.Notice(
             syncSuccessNotice(plan.termCount, plan.paperCount, first)
           );
         }
@@ -6374,7 +9540,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     this.refreshStatusBar();
     const othersOk = applied.failed.length === 0 && applied.glossaryOk && applied.canvasOk && applied.papersOk && !plan.glossaryAborted && !plan.canvasAborted && !plan.papersAborted;
     const failedPart = !applied.canvasOk ? PLUGIN_COPY.failedPartMindmap : othersOk && !figuresOk ? PLUGIN_COPY.failedPartFigures : PLUGIN_COPY.failedPartGlossary;
-    new import_obsidian8.Notice(syncPartialNotice(failedPart));
+    new import_obsidian11.Notice(syncPartialNotice(failedPart));
   }
   /**
    * Downloads figure PNGs one by one before the notes are written, so each
@@ -6454,6 +9620,13 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     const known = this.settings.lastPapers.find(
       (p) => p.id === paperId
     );
+    const paperFile = await this.findPaperFileByPaperId(paperId);
+    if (paperFile) {
+      const leaf3 = this.app.workspace.getLeaf("tab");
+      await leaf3.openFile(paperFile);
+      await this.app.workspace.revealLeaf(leaf3);
+      return;
+    }
     const leaf2 = this.app.workspace.getLeaf("tab");
     await leaf2.setViewState({
       type: PDF_VIEW_TYPE,
@@ -6465,19 +9638,59 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     });
     await this.app.workspace.revealLeaf(leaf2);
   }
-  async openPaperFolder() {
-    const folderPath = (0, import_obsidian8.normalizePath)(this.settings.folder);
+  /**
+   * Locates a plugin-written `.paper` file for the given paperId by scanning
+   * `<folder>/Papers`. Returns `null` when there isn't one yet (never synced,
+   * or the user deleted it). The scan reads each candidate file to match on
+   * `paperId`, so it runs only when the picker is used.
+   */
+  async findPaperFileByPaperId(paperId) {
+    const folderPath = (0, import_obsidian11.normalizePath)(
+      joinVaultPath(this.settings.folder, PAPERS_DIR2)
+    );
     const folder = this.app.vault.getAbstractFileByPath(folderPath);
-    if (folder instanceof import_obsidian8.TFolder) {
+    if (!(folder instanceof import_obsidian11.TFolder)) {
+      return null;
+    }
+    for (const child of folder.children) {
+      if (!(child instanceof import_obsidian11.TFile) || child.extension !== "paper") {
+        continue;
+      }
+      try {
+        const raw = await this.app.vault.cachedRead(child);
+        const doc = parsePaperFile(raw);
+        if (doc && doc.paperId === paperId) {
+          return child;
+        }
+      } catch (e) {
+      }
+    }
+    return null;
+  }
+  /**
+   * Opens a glossary note the reader's sidebar linked. Used by the `.paper`
+   * reader view's host callback.
+   */
+  async openGlossaryNote(notePath) {
+    if (!notePath) return;
+    const file = this.app.vault.getAbstractFileByPath((0, import_obsidian11.normalizePath)(notePath));
+    if (file instanceof import_obsidian11.TFile) {
+      await this.app.workspace.getLeaf(false).openFile(file);
+    }
+  }
+  async openPaperFolder() {
+    const folderPath = (0, import_obsidian11.normalizePath)(this.settings.folder);
+    const folder = this.app.vault.getAbstractFileByPath(folderPath);
+    if (folder instanceof import_obsidian11.TFolder) {
       const canvas = this.app.vault.getAbstractFileByPath(
-        (0, import_obsidian8.normalizePath)(joinVaultPath(folderPath, "Projects.canvas"))
+        (0, import_obsidian11.normalizePath)(joinVaultPath(folderPath, "Projects.canvas"))
       );
-      if (canvas instanceof import_obsidian8.TFile) {
+      if (canvas instanceof import_obsidian11.TFile) {
         await this.app.workspace.getLeaf().openFile(canvas);
         return;
       }
     }
-    new import_obsidian8.Notice(PLUGIN_COPY.folderError);
+    new import_obsidian11.Notice(PLUGIN_COPY.folderError);
   }
   openSettings() {
     const setting = this.app.setting;
@@ -6505,7 +9718,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     );
   }
   showFirstRunNotice() {
-    const notice = new import_obsidian8.Notice("", 0);
+    const notice = new import_obsidian11.Notice("", 0);
     notice.messageEl.empty();
     notice.messageEl.createSpan({ text: PLUGIN_COPY.noticeFirstRun });
     const actions = notice.messageEl.createDiv({ cls: "paper-notice-actions" });
@@ -6565,9 +9778,9 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
         let doc = null;
         if ((_b = view.file) == null ? void 0 : _b.path) {
           const file = this.app.vault.getAbstractFileByPath(
-            (0, import_obsidian8.normalizePath)(view.file.path)
+            (0, import_obsidian11.normalizePath)(view.file.path)
           );
-          if (file instanceof import_obsidian8.TFile) {
+          if (file instanceof import_obsidian11.TFile) {
             try {
               const raw = await this.app.vault.read(file);
               doc = JSON.parse(raw);
@@ -6611,10 +9824,10 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
   registerCanvasZoom() {
     new CanvasZoom(this, {
       animate: () => this.settings.animateCanvasZoom,
-      isGenerated: (path) => isGeneratedCanvasFile(path, (0, import_obsidian8.normalizePath)(this.settings.folder), this.settings.canvasManifest),
-      folder: () => (0, import_obsidian8.normalizePath)(this.settings.folder),
+      isGenerated: (path) => isGeneratedCanvasFile(path, (0, import_obsidian11.normalizePath)(this.settings.folder), this.settings.canvasManifest),
+      folder: () => (0, import_obsidian11.normalizePath)(this.settings.folder),
       activeCanvasView: () => {
-        const view = this.app.workspace.getActiveViewOfType(import_obsidian8.ItemView);
+        const view = this.app.workspace.getActiveViewOfType(import_obsidian11.ItemView);
         return (view == null ? void 0 : view.getViewType()) === "canvas" ? view : null;
       }
     }).register();
@@ -6635,7 +9848,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     this.registerEvent(this.app.workspace.on("file-open", refresh));
     this.registerEvent(
       this.app.vault.on("modify", (file) => {
-        if (file instanceof import_obsidian8.TFile && file.extension === "canvas") {
+        if (file instanceof import_obsidian11.TFile && file.extension === "canvas") {
           refresh();
         }
       })
@@ -6649,7 +9862,7 @@ var PaperPlugin = class extends import_obsidian8.Plugin {
     for (const leaf2 of this.app.workspace.getLeavesOfType("canvas")) {
       const view = leaf2.view;
       const file = view.file;
-      if (!(file instanceof import_obsidian8.TFile) || !isGeneratedCanvasFile(file.path, (0, import_obsidian8.normalizePath)(this.settings.folder), this.settings.canvasManifest)) {
+      if (!(file instanceof import_obsidian11.TFile) || !isGeneratedCanvasFile(file.path, (0, import_obsidian11.normalizePath)(this.settings.folder), this.settings.canvasManifest)) {
         continue;
       }
       let doc = null;

@@ -2,8 +2,12 @@ import type {
   CanvasSyncHighlight,
   CanvasSyncProject,
   CanvasSyncProjectPaper,
+  HighlightPosition,
+  HighlightRect,
 } from "./canvas/types";
 import { defaultPresetStore, type PresetStore } from "./canvas/store";
+
+export type { HighlightPosition, HighlightRect };
 
 /** One row of a paper's abbreviation key (ANG-70). */
 export type SyncAbbreviation = {
@@ -173,7 +177,7 @@ export type ApplyResult = {
   written: string[];
   skippedUser: string[];
   failed: string[];
-  /** Stale plugin-owned canvases removed this sync (vault paths). */
+  /** Stale plugin-owned files (canvases, legacy paper stubs, stale `.paper` files) removed this sync (vault paths). */
   removed: string[];
   folderError: string | null;
   glossaryOk: boolean;

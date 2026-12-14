@@ -57,6 +57,19 @@ export interface CanvasSyncGlossaryTerm {
   highlight_id?: string | null;
 }
 
+export interface HighlightRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface HighlightPosition {
+  pageNumber: number;
+  rects: HighlightRect[];
+  textLayerScale?: number;
+}
+
 export interface CanvasSyncHighlight {
   id: string;
   paper_id: string;
@@ -66,6 +79,8 @@ export interface CanvasSyncHighlight {
   /** Stored reader context around the selection (glossary source sentence). */
   context_before?: string | null;
   context_after?: string | null;
+  /** Normalized page-relative bounding boxes for PDF highlight overlays. */
+  position?: HighlightPosition | null;
 }
 
 // --- JSON Canvas 1.0 (output) ---------------------------------------------------
@@ -80,6 +95,12 @@ export interface CanvasNodeMeta {
   kind: CanvasNodeKind;
   /** Id of the paper / project / term / highlight the node stands for. */
   entityId?: string;
+  /** Owning paper id for click-through navigation in `.pcanvas`. */
+  paperId?: string;
+  /** Sync-folder (or vault) relative path to the paper's `.paper` file. */
+  paperPath?: string;
+  /** Sync-folder (or vault) relative path to the glossary `.md` note. */
+  notePath?: string;
 }
 
 interface CanvasNodeBase {
@@ -110,6 +131,14 @@ export interface CanvasGroupNode extends CanvasNodeBase {
 
 export type CanvasNode = CanvasTextNode | CanvasFileNode | CanvasGroupNode;
 
+/** Paper-specific provenance/reference metadata on an edge. */
+export interface CanvasEdgeMeta {
+  kind: "cite-add" | "reference";
+  sourcePaperId?: string;
+  targetPaperId?: string;
+  sourceTitle?: string;
+}
+
 /** Edges never carry a `label` — not configurable. */
 export interface CanvasEdge {
   id: string;
@@ -120,6 +149,7 @@ export interface CanvasEdge {
   fromEnd: "none";
   toEnd: "none" | "arrow";
   color?: CanvasColorValue;
+  paperCollege?: CanvasEdgeMeta;
 }
 
 export interface CanvasDocumentMeta {
@@ -135,7 +165,7 @@ export interface CanvasDocument {
   paperCollege: CanvasDocumentMeta;
 }
 
-/** One `.canvas` file; `path` is sync-folder relative. */
+/** One `.pcanvas` file; `path` is sync-folder relative. */
 export interface GeneratedCanvas {
   path: string;
   document: CanvasDocument;

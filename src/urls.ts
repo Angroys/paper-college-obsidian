@@ -7,6 +7,8 @@ export const DEFAULT_BASE_URL = "https://paper.college";
 export const DEV_BASE_URL = "http://localhost:3000";
 export const PDF_PROTOCOL_ACTION = "paper-open-pdf";
 export const PDF_VIEW_TYPE = "paper-pdf-view";
+export const PAPER_VIEW_TYPE = "paper-reader-view";
+export const PCANVAS_VIEW_TYPE = "paper-canvas-view";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,6 +64,18 @@ export function pairingExchangeUrl(baseUrl: string): string {
 
 export function syncApiUrl(baseUrl: string): string {
   return `${normalizeBaseUrl(baseUrl)}/api/obsidian/sync`;
+}
+
+export function highlightsApiUrl(baseUrl: string): string {
+  return `${normalizeBaseUrl(baseUrl)}/api/obsidian/highlights`;
+}
+
+export function highlightDeleteApiUrl(baseUrl: string, highlightId: string): string {
+  return `${normalizeBaseUrl(baseUrl)}/api/obsidian/highlights/${encodeURIComponent(highlightId)}`;
+}
+
+export function explainApiUrl(baseUrl: string): string {
+  return `${normalizeBaseUrl(baseUrl)}/api/obsidian/explain`;
 }
 
 /**

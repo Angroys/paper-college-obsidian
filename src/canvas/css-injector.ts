@@ -43,7 +43,7 @@ export function isGeneratedCanvasFile(
   folder: string,
   manifest: ManifestLike | null | undefined,
 ): boolean {
-  if (!vaultPath.endsWith(".canvas")) return false;
+  if (!vaultPath.endsWith(".pcanvas") && !vaultPath.endsWith(".canvas")) return false;
   const rel = folderRelativePath(vaultPath, folder);
   if (rel === null) return false;
   if (manifest && manifest.folder === folder && manifest.paths.includes(rel)) return true;
@@ -72,17 +72,19 @@ export function isGeneratedCanvasContent(text: string): boolean {
 
 /**
  * Kind for a file node's (sync-folder relative) path:
- * `Papers/*.md` and `Papers/**.canvas` → paper, `Glossary/*.md` and
- * `Terms/*.canvas` → term, `Projects/*.canvas` → project, overview canvases
- * (`Projects.canvas`, `Papers.canvas`, `Terms.canvas`) → up.
+ * `Papers/*.paper` and `Papers/**.pcanvas` → paper,
+ * `Glossary/*.md` and `Terms/*.pcanvas` → term,
+ * `Projects/*.pcanvas` → project,
+ * overview canvases (`Projects|Papers|Terms.pcanvas`) → up.
+ * Legacy `.md`/`.canvas` shapes are recognized for migration.
  */
 export function kindForFilePath(path: string): CanvasNodeKind | null {
-  if (/^(Projects|Papers|Terms)\.canvas$/.test(path)) return "up";
-  if (/^Projects\/[^/]+\.canvas$/.test(path)) return "project";
-  if (/^Papers\/[^/]+\.md$/.test(path)) return "paper";
-  if (/^Papers\/(?:[^/]+\/)?[^/]+\.canvas$/.test(path)) return "paper";
+  if (/^(Projects|Papers|Terms)\.(pcanvas|canvas)$/.test(path)) return "up";
+  if (/^Projects\/[^/]+\.(pcanvas|canvas)$/.test(path)) return "project";
+  if (/^Papers\/[^/]+\.(paper|md)$/.test(path)) return "paper";
+  if (/^Papers\/(?:[^/]+\/)?[^/]+\.(pcanvas|canvas)$/.test(path)) return "paper";
   if (/^Glossary\/[^/]+\.md$/.test(path)) return "term";
-  if (/^Terms\/[^/]+\.canvas$/.test(path)) return "term";
+  if (/^Terms\/[^/]+\.(pcanvas|canvas)$/.test(path)) return "term";
   return null;
 }
 
@@ -117,7 +119,7 @@ export function geometryFromStyle(style: {
 
 function basename(path: string): string {
   const last = path.split("/").pop() ?? path;
-  return last.replace(/\.(md|canvas)$/, "");
+  return last.replace(/\.(md|canvas|paper|pcanvas)$/, "");
 }
 
 export interface KindIndex {

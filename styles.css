@@ -421,3 +421,4668 @@
   font-size: var(--font-ui-smaller);
   user-select: text;
 }
+
+/* ==========================================================================
+   Paper-in-Obsidian Scoped Token Bridge (.paper-view, .pcanvas-view, .paper-pdf-view)
+   Never redefine Obsidian core variables (--accent, --background-primary, etc.).
+   ========================================================================== */
+
+.paper-view,
+.pcanvas-view,
+.paper-pdf-view {
+  /* Surfaces (Light default) */
+  --paper-bg-canvas: var(--background-primary-alt, #fafafa);
+  --paper-bg-canvas-dot: var(--background-modifier-border, #d4d4d4);
+  --paper-bg-surface: var(--background-primary, #ffffff);
+  --paper-bg-elevated: var(--background-primary, #ffffff);
+  --paper-bg-toolbar: var(--background-secondary, #f5f5f5);
+  --paper-bg-pdf-stage: var(--background-secondary, #f5f5f5);
+  --paper-bg-pdf-page: #ffffff;
+  --paper-bg-sidebar: var(--background-primary-alt, #fafafa);
+  --paper-bg-hover: var(--background-modifier-hover, #f5f5f5);
+  --paper-bg-active: var(--background-modifier-active-hover, #e5e5e5);
+
+  /* Text & Ink */
+  --paper-text-primary: var(--text-normal, #171717);
+  --paper-text-secondary: var(--text-muted, #525252);
+  --paper-text-meta: var(--text-muted, #525252);
+  --paper-text-faint: var(--text-faint, #a3a3a3);
+  --paper-text-on-accent: #ffffff;
+
+  /* Brand Accent (Indigo) */
+  --paper-accent: #4f46e5;
+  --paper-accent-hover: #4338ca;
+  --paper-accent-soft: #eef2ff;
+  --paper-accent-ink: #312e81;
+
+  /* Borders & Focus */
+  --paper-border-subtle: var(--background-modifier-border, #e5e5e5);
+  --paper-border-default: #737373;
+  --paper-border-hover: #525252;
+  --paper-border-focus: var(--paper-accent);
+  --paper-border-focus-on-white: #4f46e5;
+
+  /* .pcanvas Entity & Edge Roles */
+  --paper-canvas-hub: #4f46e5;
+  --paper-canvas-project: #4f46e5;
+  --paper-canvas-project-bg: rgba(79, 70, 229, 0.06);
+  --paper-canvas-paper: #737373;
+  --paper-canvas-unfiled: #737373;
+  --paper-canvas-unfiled-soft: #f5f5f5;
+  --paper-canvas-term: #2563eb;
+  --paper-canvas-term-soft: #eff6ff;
+  --paper-canvas-term-ink: #1e40af;
+  --paper-canvas-highlight: #d97706;
+  --paper-canvas-highlight-soft: #fffbeb;
+  --paper-canvas-highlight-ink: #92400e;
+  --paper-canvas-note: #0d9488;
+  --paper-canvas-note-soft: #f0fdfa;
+  --paper-canvas-note-ink: #115e59;
+  --paper-canvas-edge-ref: #737373;
+  --paper-canvas-edge-cite: #4f46e5;
+  --paper-canvas-edge-selected: #4338ca;
+  --paper-canvas-selected-halo: rgba(79, 70, 229, 0.22);
+  --paper-canvas-tint: 8%;
+
+  /* .paper PDF Marks (Always-white PDF canvas — theme-invariant) */
+  --paper-reader-hl-wash: #fbbf24;
+  --paper-reader-hl-rest: rgba(251, 191, 36, 0.10);
+  --paper-reader-hl-pending: rgba(251, 191, 36, 0.40);
+  --paper-reader-hl-full: rgba(245, 158, 11, 0.55);
+  --paper-reader-hl-active: rgba(245, 158, 11, 0.68);
+  --paper-reader-hl-ring: #d97706;
+  --paper-reader-term-wash: #60a5fa;
+  --paper-reader-term-full: rgba(59, 130, 246, 0.55);
+  --paper-reader-term-ring: #2563eb;
+  --paper-reader-selection: rgba(79, 70, 229, 0.30);
+
+  /* .paper Sidebar & Status */
+  --paper-reader-explain-bar: var(--paper-accent);
+  --paper-reader-explain-badge-bg: var(--paper-accent-soft);
+  --paper-reader-explain-badge-ink: var(--paper-accent-ink);
+  --paper-reader-pulse-track: var(--background-modifier-border, #e5e5e5);
+  --paper-reader-pulse-bar: var(--paper-accent);
+  --paper-status-success: #15803d;
+  --paper-status-success-soft: #f0fdf4;
+  --paper-status-success-ink: #15803d;
+  --paper-status-warning: #b45309;
+  --paper-status-warning-soft: #fffbeb;
+  --paper-status-warning-ink: #92400e;
+  --paper-status-error: #b91c1c;
+  --paper-status-error-soft: #fef2f2;
+  --paper-status-error-ink: #b91c1c;
+  --paper-status-error-border: #dc2626;
+
+  /* Typography */
+  --paper-font-ui: var(--font-interface, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", ui-sans-serif, system-ui, sans-serif);
+  --paper-font-reading: var(--font-text, var(--font-interface, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", ui-sans-serif, system-ui, sans-serif));
+  --paper-font-serif: var(--font-text-theme, "Iowan Old Style", "New York", Georgia, "Liberation Serif", "Noto Serif", ui-serif, serif);
+  --paper-font-mono: var(--font-monospace, ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", "Liberation Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace);
+
+  /* Shape & Elevation */
+  --paper-radius-sm: var(--radius-s, 4px);
+  --paper-radius-md: var(--radius-m, 6px);
+  --paper-radius-lg: var(--radius-l, 8px);
+  --paper-radius-node: 10px;
+  --paper-radius-pill: 9999px;
+  --paper-shadow-popover: var(--shadow-s, 0 8px 24px -4px rgba(10, 10, 10, 0.14), 0 2px 6px -1px rgba(10, 10, 10, 0.08));
+  --paper-shadow-page: var(--shadow-s, 0 2px 8px rgba(10, 10, 10, 0.08));
+
+  /* Motion (Theme-invariant; overridden to 0ms/instant under prefers-reduced-motion) */
+  --paper-dur-press: 80ms;
+  --paper-dur-reveal: 150ms;
+  --paper-dur-settle: 200ms;
+  --paper-dur-camera: 260ms;
+  --paper-delay-hover: 40ms;
+  --paper-ease-reveal: cubic-bezier(0, 0, 0.2, 1);
+  --paper-ease-settle: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.theme-dark .paper-view,
+.theme-dark .pcanvas-view,
+.theme-dark .paper-pdf-view {
+  /* Surfaces (Dark) */
+  --paper-bg-canvas: var(--background-primary, #0a0a0a);
+  --paper-bg-canvas-dot: var(--background-modifier-border, #2e2e2e);
+  --paper-bg-surface: var(--background-primary-alt, #171717);
+  --paper-bg-elevated: var(--background-secondary, #262626);
+  --paper-bg-toolbar: var(--background-secondary, #171717);
+  --paper-bg-pdf-stage: var(--background-primary, #0a0a0a);
+  --paper-bg-pdf-page: #ffffff;
+  --paper-bg-sidebar: var(--background-primary, #0a0a0a);
+  --paper-bg-hover: var(--background-modifier-hover, #262626);
+  --paper-bg-active: var(--background-modifier-active-hover, #333333);
+
+  /* Text & Ink */
+  --paper-text-primary: var(--text-normal, #f5f5f5);
+  --paper-text-secondary: var(--text-muted, #a3a3a3);
+  --paper-text-meta: var(--text-muted, #a3a3a3);
+  --paper-text-faint: var(--text-faint, #737373);
+  --paper-text-on-accent: #1e1b4b;
+
+  /* Brand Accent (Dark Indigo) */
+  --paper-accent: #818cf8;
+  --paper-accent-hover: #a5b4fc;
+  --paper-accent-soft: #1e1b4b;
+  --paper-accent-ink: #c7d2fe;
+
+  /* Borders & Focus */
+  --paper-border-subtle: var(--background-modifier-border, #262626);
+  --paper-border-default: #737373;
+  --paper-border-hover: #a3a3a3;
+  --paper-border-focus: var(--paper-accent);
+  --paper-border-focus-on-white: #4f46e5;
+
+  /* .pcanvas Entity & Edge Roles */
+  --paper-canvas-hub: #818cf8;
+  --paper-canvas-project: #818cf8;
+  --paper-canvas-project-bg: rgba(129, 140, 248, 0.10);
+  --paper-canvas-paper: #a3a3a3;
+  --paper-canvas-unfiled: #a3a3a3;
+  --paper-canvas-unfiled-soft: #262626;
+  --paper-canvas-term: #60a5fa;
+  --paper-canvas-term-soft: #172554;
+  --paper-canvas-term-ink: #bfdbfe;
+  --paper-canvas-highlight: #fbbf24;
+  --paper-canvas-highlight-soft: #451a03;
+  --paper-canvas-highlight-ink: #fde68a;
+  --paper-canvas-note: #2dd4bf;
+  --paper-canvas-note-soft: #042f2e;
+  --paper-canvas-note-ink: #99f6e4;
+  --paper-canvas-edge-ref: #a3a3a3;
+  --paper-canvas-edge-cite: #818cf8;
+  --paper-canvas-edge-selected: #a5b4fc;
+  --paper-canvas-selected-halo: rgba(129, 140, 248, 0.28);
+  --paper-canvas-tint: 14%;
+
+  /* .paper Sidebar & Status */
+  --paper-reader-pulse-track: var(--background-modifier-border, #262626);
+  --paper-status-success: #4ade80;
+  --paper-status-success-soft: #052e16;
+  --paper-status-success-ink: #86efac;
+  --paper-status-warning: #fbbf24;
+  --paper-status-warning-soft: #451a03;
+  --paper-status-warning-ink: #fde68a;
+  --paper-status-error: #f87171;
+  --paper-status-error-soft: #450a0a;
+  --paper-status-error-ink: #fca5a5;
+  --paper-status-error-border: #ef4444;
+
+  /* Elevation */
+  --paper-shadow-popover: var(--shadow-s, 0 12px 28px -4px rgba(0, 0, 0, 0.55), 0 2px 6px -1px rgba(0, 0, 0, 0.35));
+  --paper-shadow-page: var(--shadow-s, 0 4px 16px rgba(0, 0, 0, 0.45));
+}
+
+/* ==========================================================================
+   Custom Paper Canvas (.pcanvas-view) — Scoped Visual & Layout Stylesheet
+   Consumes M1 tokens (--paper-*, --paper-canvas-*, --paper-status-*) only.
+   ========================================================================== */
+
+.pcanvas-view {
+  isolation: isolate;
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper-bg-canvas);
+  color: var(--paper-text-primary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-small, 13px);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.pcanvas-view *,
+.pcanvas-view *::before,
+.pcanvas-view *::after {
+  box-sizing: border-box;
+}
+
+.pcanvas-view [hidden] {
+  display: none !important;
+}
+
+/* Visually hidden polite live region */
+.pcanvas-view .pcanvas-sr-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Shared icon container */
+.pcanvas-view .pcanvas-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+
+.pcanvas-view .pcanvas-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   1. Top Fixed Toolbar (40px flat) & Focus Breadcrumb (32px)
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-toolbar {
+  position: relative;
+  z-index: 40;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px;
+  background: var(--paper-bg-toolbar);
+  border-bottom: 1px solid var(--paper-border-subtle);
+}
+
+.pcanvas-view .pcanvas-toolbar-left,
+.pcanvas-view .pcanvas-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pcanvas-view .pcanvas-tool-btn,
+.pcanvas-view .pcanvas-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--paper-radius-sm);
+  background: transparent;
+  color: var(--paper-text-secondary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-small, 13px);
+  font-weight: var(--font-medium, 500);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-icon-btn {
+  width: 28px;
+  padding: 0;
+}
+
+.pcanvas-view .pcanvas-tool-btn:hover:not(:disabled),
+.pcanvas-view .pcanvas-icon-btn:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+  color: var(--paper-text-primary);
+}
+
+.pcanvas-view .pcanvas-tool-btn:active:not(:disabled),
+.pcanvas-view .pcanvas-icon-btn:active:not(:disabled) {
+  background: var(--paper-bg-active);
+  color: var(--paper-text-primary);
+}
+
+.pcanvas-view .pcanvas-tool-btn:disabled,
+.pcanvas-view .pcanvas-icon-btn:disabled {
+  color: var(--paper-text-faint);
+  cursor: default;
+}
+
+.pcanvas-view .pcanvas-tool-btn:focus-visible,
+.pcanvas-view .pcanvas-icon-btn:focus-visible,
+.pcanvas-view .pcanvas-btn:focus-visible,
+.pcanvas-view .pcanvas-pill-btn:focus-visible,
+.pcanvas-view .pcanvas-hud-btn:focus-visible,
+.pcanvas-view .pcanvas-hud-zoom:focus-visible,
+.pcanvas-view .pcanvas-breadcrumb-btn:focus-visible,
+.pcanvas-view .pcanvas-breadcrumb-exit:focus-visible,
+.pcanvas-view .pcanvas-preset-item:focus-visible,
+.pcanvas-view .pcanvas-filter-chip:focus-visible,
+.pcanvas-view .pcanvas-filter-option:focus-visible {
+  outline: 2px solid var(--paper-border-focus);
+  outline-offset: 2px;
+}
+
+.pcanvas-view .pcanvas-preset-trigger {
+  max-width: 220px;
+  background: var(--paper-bg-surface);
+  border-color: var(--paper-border-default);
+  color: var(--paper-text-primary);
+}
+
+.pcanvas-view .pcanvas-preset-trigger:hover:not(:disabled) {
+  border-color: var(--paper-border-hover);
+  background: var(--paper-bg-hover);
+}
+
+.pcanvas-view .pcanvas-preset-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pcanvas-view .pcanvas-edited-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-accent);
+  flex: 0 0 auto;
+}
+
+.pcanvas-view .pcanvas-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-filter-trigger[data-active="true"] {
+  background: var(--paper-accent-soft);
+  border-color: var(--paper-accent);
+  color: var(--paper-accent-ink);
+}
+
+.pcanvas-view .pcanvas-filter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-accent);
+  color: var(--paper-text-on-accent);
+  font-size: 11px;
+  font-weight: var(--font-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.pcanvas-view .pcanvas-toolbar-status {
+  font-size: var(--font-ui-smaller, 12px);
+  color: var(--paper-text-meta);
+  white-space: nowrap;
+}
+
+/* Inline Search Bar */
+.pcanvas-view .pcanvas-search-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  background: var(--paper-bg-surface);
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-sm);
+}
+
+.pcanvas-view .pcanvas-search-bar:focus-within {
+  border-color: var(--paper-border-focus);
+  box-shadow: 0 0 0 2px var(--paper-canvas-selected-halo);
+}
+
+.pcanvas-view .pcanvas-search-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-search-input {
+  width: 148px;
+  min-width: 80px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper-text-primary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-small, 13px);
+  outline: none;
+}
+
+.pcanvas-view .pcanvas-search-input::placeholder {
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-search-meta {
+  padding: 0 4px;
+  font-size: var(--font-ui-smaller, 12px);
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-text-meta);
+  white-space: nowrap;
+}
+
+.pcanvas-view .pcanvas-search-bar .pcanvas-icon-btn {
+  width: 22px;
+  height: 22px;
+}
+
+.pcanvas-view .pcanvas-search-bar .pcanvas-icon-btn .pcanvas-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Narrow pane (< 560px) toolbar compaction */
+.pcanvas-view[data-pane-narrow="true"] .pcanvas-tool-label,
+.pcanvas-view[data-pane-narrow="true"] .pcanvas-toolbar-status,
+.pcanvas-view[data-pane-narrow="true"] .pcanvas-hud-reset-label {
+  display: none;
+}
+
+.pcanvas-view[data-pane-narrow="true"] .pcanvas-preset-trigger {
+  max-width: 140px;
+}
+
+.pcanvas-view[data-pane-narrow="true"] .pcanvas-search-bar {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  right: 0;
+  z-index: 41;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 0;
+  border-width: 0 0 1px 0;
+  border-color: var(--paper-border-subtle);
+  background: var(--paper-bg-elevated);
+}
+
+.pcanvas-view[data-pane-narrow="true"] .pcanvas-search-input {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+/* Focus Breadcrumb Strip (32px) */
+.pcanvas-view .pcanvas-breadcrumb {
+  position: relative;
+  z-index: 40;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--paper-bg-toolbar);
+  border-bottom: 1px solid var(--paper-border-subtle);
+}
+
+.pcanvas-view .pcanvas-breadcrumb-list {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pcanvas-view .pcanvas-breadcrumb-item {
+  min-width: 0;
+}
+
+.pcanvas-view .pcanvas-breadcrumb-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--paper-radius-sm);
+  background: transparent;
+  color: var(--paper-text-secondary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-breadcrumb-btn:hover {
+  background: var(--paper-bg-hover);
+  color: var(--paper-text-primary);
+}
+
+.pcanvas-view .pcanvas-breadcrumb-sep {
+  display: inline-flex;
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-breadcrumb-sep .pcanvas-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.pcanvas-view .pcanvas-breadcrumb-current {
+  display: block;
+  padding: 0 4px;
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-semibold, 600);
+  color: var(--paper-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pcanvas-view .pcanvas-breadcrumb-exit {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--paper-radius-sm);
+  background: var(--paper-accent-soft);
+  color: var(--paper-accent-ink);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-breadcrumb-exit:hover {
+  border-color: var(--paper-accent);
+}
+
+.pcanvas-view .pcanvas-breadcrumb-exit .pcanvas-icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* --------------------------------------------------------------------------
+   2. Main Interactive Stage & GPU-Composited World Layer
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-stage {
+  position: relative;
+  z-index: 10;
+  flex: 1 1 auto;
+  overflow: hidden;
+  background-color: var(--paper-bg-canvas);
+  background-image: radial-gradient(
+    circle,
+    var(--paper-bg-canvas-dot) 1px,
+    transparent 1px
+  );
+  background-size: var(--pcanvas-grid-step, 24px) var(--pcanvas-grid-step, 24px);
+  background-position: var(--pcanvas-grid-x, 0px) var(--pcanvas-grid-y, 0px);
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.pcanvas-view .pcanvas-stage:focus-visible {
+  outline: 2px solid var(--paper-border-focus);
+  outline-offset: -2px;
+}
+
+.pcanvas-view[data-panning="true"] .pcanvas-stage {
+  cursor: grabbing;
+}
+
+.pcanvas-view[data-space-pan="true"] .pcanvas-stage,
+.pcanvas-view[data-space-pan="true"] .pcanvas-node,
+.pcanvas-view[data-space-pan="true"] .pcanvas-group {
+  cursor: grab;
+}
+
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-stage {
+  background-image: none;
+}
+
+.pcanvas-view .pcanvas-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform: translate3d(var(--pcanvas-tx, 0px), var(--pcanvas-ty, 0px), 0)
+    scale(var(--pcanvas-scale, 1));
+  will-change: transform;
+}
+
+.pcanvas-view .pcanvas-groups-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.pcanvas-view .pcanvas-edges-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.pcanvas-view .pcanvas-nodes-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.pcanvas-view .pcanvas-edge-labels-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   3. Group Containers (kind="group") & Unassigned Bucket
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-group {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  border-radius: calc(var(--paper-radius-node) + 2px);
+  border: 1.5px solid var(--paper-canvas-project);
+  background: var(--paper-canvas-project-bg);
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-group[data-unassigned="true"] {
+  border: 1.5px dashed var(--paper-canvas-unfiled);
+  background: transparent;
+}
+
+.pcanvas-view .pcanvas-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-canvas-project) 20%, transparent);
+}
+
+.pcanvas-view .pcanvas-group[data-unassigned="true"] .pcanvas-group-header {
+  border-bottom: 1px dashed color-mix(in srgb, var(--paper-canvas-unfiled) 35%, transparent);
+}
+
+.pcanvas-view .pcanvas-group-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--paper-canvas-project);
+}
+
+.pcanvas-view .pcanvas-group[data-unassigned="true"] .pcanvas-group-icon {
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-group-label {
+  font-size: 11px;
+  font-weight: var(--font-semibold, 600);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--paper-accent-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pcanvas-view .pcanvas-group[data-unassigned="true"] .pcanvas-group-label {
+  padding: 2px 6px;
+  border-radius: var(--paper-radius-sm);
+  background: var(--paper-canvas-unfiled-soft);
+  color: var(--paper-text-secondary);
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+.pcanvas-view .pcanvas-group-count {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-accent-soft);
+  color: var(--paper-accent-ink);
+  font-size: 11px;
+  font-weight: var(--font-medium, 500);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.pcanvas-view .pcanvas-group[data-unassigned="true"] .pcanvas-group-count {
+  background: var(--paper-canvas-unfiled-soft);
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-group-focus-cue {
+  margin-left: auto;
+  width: 13px;
+  height: 13px;
+  color: var(--paper-accent-ink);
+  opacity: 0;
+}
+
+.pcanvas-view .pcanvas-group:hover .pcanvas-group-focus-cue,
+.pcanvas-view .pcanvas-group:focus-visible .pcanvas-group-focus-cue,
+.pcanvas-view .pcanvas-group.is-selected .pcanvas-group-focus-cue {
+  opacity: 1;
+}
+
+.pcanvas-view .pcanvas-group-subtitle {
+  margin: 0;
+  padding: 6px 12px 0;
+  font-size: var(--font-ui-smaller, 12px);
+  color: var(--paper-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pcanvas-view .pcanvas-group:hover {
+  border-color: var(--paper-accent-hover);
+}
+
+.pcanvas-view .pcanvas-group[data-unassigned="true"]:hover {
+  border-color: var(--paper-border-hover);
+}
+
+.pcanvas-view .pcanvas-group.is-selected {
+  border-color: var(--paper-border-focus);
+  box-shadow: 0 0 0 3px var(--paper-canvas-selected-halo);
+}
+
+.pcanvas-view .pcanvas-group.is-dimmed {
+  opacity: 0.28;
+}
+
+.pcanvas-view .pcanvas-group.is-filtered-out {
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.pcanvas-view .pcanvas-group:focus-visible {
+  outline: 2px solid var(--paper-border-focus);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   4. Node Cards — All 9 Non-Group CanvasNodeKind Variants
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-node {
+  --pcanvas-kind-color: var(--paper-canvas-paper);
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--paper-radius-node);
+  border: 1px solid var(--pcanvas-kind-color);
+  background: var(--paper-bg-surface);
+  color: var(--paper-text-primary);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+/* Color-mode overrides */
+.pcanvas-view[data-color-mode="level"] .pcanvas-node {
+  --pcanvas-kind-color: var(--pcanvas-level-color, var(--paper-canvas-paper));
+}
+
+.pcanvas-view[data-color-mode="plain"] .pcanvas-node {
+  --pcanvas-kind-color: var(--paper-border-default);
+}
+
+/* Per-kind semantic mapping */
+.pcanvas-view .pcanvas-node[data-paper-kind="hub"] {
+  --pcanvas-kind-color: var(--paper-canvas-hub);
+  border: 2px solid var(--paper-canvas-hub);
+  background: color-mix(
+    in srgb,
+    var(--paper-canvas-hub) var(--paper-canvas-tint),
+    var(--paper-bg-surface)
+  );
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="project"] {
+  --pcanvas-kind-color: var(--paper-canvas-project);
+  border: 1.5px solid var(--paper-canvas-project);
+  background: color-mix(
+    in srgb,
+    var(--paper-canvas-project) var(--paper-canvas-tint),
+    var(--paper-bg-surface)
+  );
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="project"][data-unassigned="true"] {
+  --pcanvas-kind-color: var(--paper-canvas-unfiled);
+  border: 1.5px dashed var(--paper-canvas-unfiled);
+  background: var(--paper-bg-surface);
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="paper"] {
+  --pcanvas-kind-color: var(--paper-canvas-paper);
+  border: 1px solid var(--paper-canvas-paper);
+  background: var(--paper-bg-surface);
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="term"] {
+  --pcanvas-kind-color: var(--paper-canvas-term);
+  border: 1px solid var(--paper-border-subtle);
+  border-left: 3px solid var(--paper-canvas-term);
+  background: var(--paper-bg-surface);
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="highlight"] {
+  --pcanvas-kind-color: var(--paper-canvas-highlight);
+  border: 1px solid var(--paper-border-default);
+  border-left: 3px solid var(--paper-canvas-highlight);
+  background: var(--paper-bg-surface);
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="note"] {
+  --pcanvas-kind-color: var(--paper-canvas-note);
+  border: 1px solid var(--paper-border-subtle);
+  border-left: 3px solid var(--paper-canvas-note);
+  background: var(--paper-bg-surface);
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="more"] {
+  --pcanvas-kind-color: var(--paper-border-default);
+  border: 1px dashed var(--paper-border-default);
+  background: var(--paper-bg-surface);
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="up"] {
+  --pcanvas-kind-color: var(--paper-border-default);
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-md);
+  background: var(--paper-bg-elevated);
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="empty"] {
+  --pcanvas-kind-color: var(--paper-border-default);
+  border: 1px dashed var(--paper-border-default);
+  background: var(--paper-bg-surface);
+  cursor: default;
+}
+
+/* Inner card layout */
+.pcanvas-view .pcanvas-node-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  overflow: hidden;
+  font-size: calc(var(--font-ui-small, 13px) * var(--pcanvas-content-scale, 1));
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="hub"] .pcanvas-node-inner {
+  padding: 12px 14px;
+  gap: 6px;
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="up"] .pcanvas-node-inner {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="empty"] .pcanvas-node-inner {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 16px;
+}
+
+.pcanvas-view .pcanvas-node-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pcanvas-view .pcanvas-node-kind-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="hub"] .pcanvas-node-kind-icon,
+.pcanvas-view .pcanvas-node[data-paper-kind="project"]:not([data-unassigned="true"]) .pcanvas-node-kind-icon {
+  color: var(--paper-canvas-project);
+}
+
+.pcanvas-view .pcanvas-node-eyebrow {
+  font-size: 11px;
+  font-weight: var(--font-medium, 500);
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: var(--paper-text-secondary);
+  white-space: nowrap;
+}
+
+.pcanvas-view .pcanvas-node-open-cue {
+  margin-left: auto;
+  width: 14px;
+  height: 14px;
+  color: var(--paper-text-secondary);
+  opacity: 0;
+}
+
+.pcanvas-view[data-lod="detail"] .pcanvas-node:hover .pcanvas-node-open-cue,
+.pcanvas-view[data-lod="detail"] .pcanvas-node:focus-visible .pcanvas-node-open-cue,
+.pcanvas-view[data-lod="detail"] .pcanvas-node.is-selected .pcanvas-node-open-cue {
+  opacity: 1;
+}
+
+.pcanvas-view .pcanvas-node-title {
+  margin: 0;
+  font-size: var(--font-ui-small, 13px);
+  font-weight: var(--font-semibold, 600);
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  color: var(--paper-text-primary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="hub"] .pcanvas-node-title {
+  font-size: var(--font-ui-large, 18px);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.pcanvas-view .pcanvas-node-body {
+  margin: 0;
+  font-family: var(--paper-font-reading);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--paper-text-secondary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--pcanvas-max-lines, 4);
+  overflow: hidden;
+}
+
+.pcanvas-view .pcanvas-node[data-paper-kind="highlight"] .pcanvas-node-body {
+  color: var(--paper-text-primary);
+}
+
+.pcanvas-view .pcanvas-node-meta {
+  margin: auto 0 0;
+  font-size: var(--font-ui-smaller, 12px);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-text-meta);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pcanvas-view .pcanvas-node-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  color: var(--paper-accent);
+  text-decoration: none;
+}
+
+.pcanvas-view .pcanvas-node-link:hover {
+  color: var(--paper-accent-hover);
+  text-decoration: underline;
+}
+
+/* Entity Badges / Chips inside cards */
+.pcanvas-view .pcanvas-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--paper-radius-sm);
+  font-size: 11px;
+  font-weight: var(--font-medium, 500);
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pcanvas-view .pcanvas-chip .pcanvas-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.pcanvas-view .pcanvas-chip--unassigned {
+  background: var(--paper-canvas-unfiled-soft);
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-chip--term {
+  background: var(--paper-canvas-term-soft);
+  color: var(--paper-canvas-term-ink);
+}
+
+.pcanvas-view .pcanvas-chip--highlight {
+  background: var(--paper-canvas-highlight-soft);
+  color: var(--paper-canvas-highlight-ink);
+}
+
+.pcanvas-view .pcanvas-chip--note {
+  background: var(--paper-canvas-note-soft);
+  color: var(--paper-canvas-note-ink);
+}
+
+.pcanvas-view .pcanvas-chip--warning {
+  background: var(--paper-status-warning-soft);
+  color: var(--paper-status-warning-ink);
+}
+
+/* Preset-specific optical overrides (coexistence with presets.ts) */
+.pcanvas-view[data-preset-id="reading-desk"] .pcanvas-node[data-paper-kind="highlight"] .pcanvas-node-body {
+  font-family: var(--paper-font-serif);
+  font-style: italic;
+}
+
+.pcanvas-view[data-preset-id="glossary-atlas"] .pcanvas-node[data-paper-kind="term"] {
+  border: 1.5px solid var(--paper-canvas-term);
+  border-radius: var(--paper-radius-pill);
+}
+
+.pcanvas-view[data-preset-id="glossary-atlas"] .pcanvas-node[data-paper-kind="term"] .pcanvas-node-inner {
+  padding: 8px 16px;
+  justify-content: center;
+}
+
+.pcanvas-view[data-preset-id="project-kanban"] .pcanvas-node[data-paper-kind="project"] {
+  border-bottom: 3px solid var(--paper-canvas-project);
+}
+
+.pcanvas-view[data-preset-id="project-kanban"] .pcanvas-node[data-paper-kind="paper"] {
+  border-radius: var(--paper-radius-md);
+}
+
+.pcanvas-view[data-preset-id="minimal-outline"] .pcanvas-node {
+  background: transparent;
+  border-color: var(--paper-border-default);
+}
+
+.pcanvas-view[data-preset-id="study-board"] {
+  --pcanvas-content-scale: 1.05;
+}
+
+.pcanvas-view[data-preset-id="dense-index"] {
+  --pcanvas-content-scale: 0.90;
+}
+
+/* Interactive Node States (declared after presets for guaranteed focus/contrast immunity) */
+.pcanvas-view .pcanvas-node:hover:not([data-paper-kind="empty"]) {
+  border-color: var(--paper-border-hover);
+}
+
+.pcanvas-view .pcanvas-node[data-missing-target="true"] {
+  border-color: var(--paper-status-warning);
+  border-style: dashed;
+}
+
+.pcanvas-view .pcanvas-node.is-search-match {
+  border-color: var(--paper-accent);
+  background: color-mix(
+    in srgb,
+    var(--paper-accent) var(--paper-canvas-tint),
+    var(--paper-bg-surface)
+  );
+  box-shadow: inset 0 0 0 1px var(--paper-accent);
+}
+
+.pcanvas-view .pcanvas-node.is-selected,
+.pcanvas-view .pcanvas-node.is-search-active {
+  z-index: 5;
+  border-color: var(--paper-border-focus);
+  box-shadow:
+    inset 0 0 0 1px var(--paper-border-focus),
+    0 0 0 3px var(--paper-canvas-selected-halo);
+}
+
+.pcanvas-view .pcanvas-node.is-selected .pcanvas-node-kind-icon {
+  color: var(--paper-accent);
+}
+
+.pcanvas-view .pcanvas-node.is-dimmed {
+  opacity: 0.28;
+}
+
+.pcanvas-view .pcanvas-node.is-filtered-out {
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.pcanvas-view .pcanvas-node:focus-visible {
+  z-index: 6;
+  outline: 2px solid var(--paper-border-focus);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   5. Semantic Zoom (LOD) CSS Tiers
+   -------------------------------------------------------------------------- */
+
+/* Macro (< 45%): vector-crisp inverse-clamped group headers + >= 24px card hit floor */
+.pcanvas-view[data-lod="macro"] .pcanvas-group-label {
+  font-size: clamp(11px, calc(12px / var(--pcanvas-scale, 1)), 34px);
+}
+
+.pcanvas-view[data-lod="macro"] .pcanvas-group-count,
+.pcanvas-view[data-lod="macro"] .pcanvas-group-subtitle,
+.pcanvas-view[data-lod="macro"] .pcanvas-node-body,
+.pcanvas-view[data-lod="macro"] .pcanvas-node-meta,
+.pcanvas-view[data-lod="macro"] .pcanvas-node-eyebrow,
+.pcanvas-view[data-lod="macro"] .pcanvas-node-link,
+.pcanvas-view[data-lod="macro"] .pcanvas-node-open-cue {
+  display: none;
+}
+
+.pcanvas-view[data-lod="macro"] .pcanvas-node-title {
+  -webkit-line-clamp: 1;
+}
+
+.pcanvas-view[data-lod="macro"] .pcanvas-node::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: calc(24px / var(--pcanvas-scale, 1));
+  min-height: calc(24px / var(--pcanvas-scale, 1));
+  transform: translate(-50%, -50%);
+}
+
+/* Macro Silhouette (< 30%): clean entity blocks, tooltip reveals title */
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-node-inner {
+  visibility: hidden;
+}
+
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-node {
+  background: var(--pcanvas-kind-color);
+  border-color: var(--pcanvas-kind-color);
+  opacity: 0.90;
+}
+
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-node[data-unassigned="true"] {
+  background: transparent;
+  border: 2px dashed var(--paper-canvas-unfiled);
+}
+
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-node.is-dimmed {
+  opacity: 0.25;
+}
+
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-node.is-filtered-out {
+  opacity: 0.12;
+}
+
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-node.is-selected,
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-node.is-search-active {
+  opacity: 1;
+  box-shadow: 0 0 0 calc(2px / var(--pcanvas-scale, 1)) var(--paper-border-focus);
+}
+
+/* Compact (45%–84%): hide long body prose on papers, keep 2-line preview on terms/highlights */
+.pcanvas-view[data-lod="compact"] .pcanvas-node[data-paper-kind="paper"] .pcanvas-node-body {
+  display: none;
+}
+
+.pcanvas-view[data-lod="compact"] .pcanvas-node[data-paper-kind="term"] .pcanvas-node-body,
+.pcanvas-view[data-lod="compact"] .pcanvas-node[data-paper-kind="highlight"] .pcanvas-node-body {
+  -webkit-line-clamp: 2;
+}
+
+/* --------------------------------------------------------------------------
+   6. SVG Edges & Midpoint Label Pills
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-marker-ref {
+  fill: var(--paper-canvas-edge-ref);
+}
+
+.pcanvas-view .pcanvas-marker-cite {
+  fill: var(--paper-canvas-edge-cite);
+}
+
+.pcanvas-view .pcanvas-marker-selected {
+  fill: var(--paper-canvas-edge-selected);
+}
+
+.pcanvas-view .pcanvas-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: max(14px, calc(14px / var(--pcanvas-scale, 1)));
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-edge-stroke {
+  fill: none;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+  stroke: var(--paper-canvas-edge-ref);
+  stroke-width: 1.5px;
+  stroke-opacity: 0.85;
+  stroke-linecap: round;
+}
+
+.pcanvas-view .pcanvas-edge[data-edge-kind="added-from"] .pcanvas-edge-stroke {
+  stroke: var(--paper-canvas-edge-cite);
+  stroke-width: 1.75px;
+  stroke-opacity: 1;
+  stroke-dasharray: 5 3;
+}
+
+.pcanvas-view .pcanvas-edge:hover .pcanvas-edge-stroke,
+.pcanvas-view .pcanvas-edge.is-neighbor .pcanvas-edge-stroke {
+  stroke: var(--paper-border-hover);
+  stroke-width: 2px;
+  stroke-opacity: 1;
+}
+
+.pcanvas-view .pcanvas-edge[data-edge-kind="added-from"]:hover .pcanvas-edge-stroke,
+.pcanvas-view .pcanvas-edge[data-edge-kind="added-from"].is-neighbor .pcanvas-edge-stroke {
+  stroke: var(--paper-canvas-edge-selected);
+  stroke-width: 2.25px;
+}
+
+.pcanvas-view .pcanvas-edge.is-selected .pcanvas-edge-stroke {
+  stroke: var(--paper-canvas-edge-selected);
+  stroke-width: 2.5px;
+  stroke-opacity: 1;
+}
+
+.pcanvas-view .pcanvas-edge[data-edge-kind="added-from"].is-selected .pcanvas-edge-stroke {
+  stroke-dasharray: 6 3;
+}
+
+.pcanvas-view .pcanvas-edge.is-dimmed .pcanvas-edge-stroke {
+  stroke-opacity: 0.18;
+}
+
+.pcanvas-view .pcanvas-edge.is-filtered-out {
+  display: none;
+}
+
+.pcanvas-view .pcanvas-edge-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 6px;
+  border-radius: var(--paper-radius-sm);
+  background: var(--paper-bg-elevated);
+  border: 1px solid var(--paper-border-default);
+  color: var(--paper-text-primary);
+  font-size: 11px;
+  font-weight: var(--font-medium, 500);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pcanvas-view .pcanvas-edge-badge--cite {
+  background: var(--paper-accent-soft);
+  border-color: var(--paper-canvas-edge-cite);
+  color: var(--paper-accent-ink);
+}
+
+/* --------------------------------------------------------------------------
+   7. Floating Selection Action Pill, Edge Detail Pill & Macro Tooltip
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-pill-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.pcanvas-view .pcanvas-selection-pill,
+.pcanvas-view .pcanvas-edge-pill {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: calc(100% - 24px);
+  padding: 4px;
+  background: var(--paper-bg-elevated);
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-lg);
+  box-shadow: var(--paper-shadow-popover);
+}
+
+.pcanvas-view .pcanvas-edge-pill {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 4px 6px;
+}
+
+.pcanvas-view .pcanvas-selection-pill[data-docked="true"],
+.pcanvas-view .pcanvas-edge-pill[data-docked="true"],
+.pcanvas-view[data-pane-narrow="true"] .pcanvas-selection-pill,
+.pcanvas-view[data-pane-narrow="true"] .pcanvas-edge-pill {
+  top: auto !important;
+  left: 50% !important;
+  bottom: 52px;
+  transform: translateX(-50%);
+}
+
+.pcanvas-view .pcanvas-pill-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: var(--paper-radius-sm);
+  background: var(--paper-status-warning-soft);
+  color: var(--paper-status-warning-ink);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+}
+
+.pcanvas-view .pcanvas-pill-warning .pcanvas-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.pcanvas-view .pcanvas-pill-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.pcanvas-view[data-pane-narrow="true"] .pcanvas-pill-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.pcanvas-view .pcanvas-edge-pill-label {
+  padding: 0 6px;
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-semibold, 600);
+  color: var(--paper-text-primary);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pcanvas-view .pcanvas-pill-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--paper-border-subtle);
+}
+
+.pcanvas-view .pcanvas-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--paper-radius-sm);
+  background: transparent;
+  color: var(--paper-text-primary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-pill-btn .pcanvas-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.pcanvas-view .pcanvas-pill-btn:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+}
+
+.pcanvas-view .pcanvas-pill-btn:active:not(:disabled) {
+  background: var(--paper-bg-active);
+}
+
+.pcanvas-view .pcanvas-pill-btn--primary {
+  background: var(--paper-accent);
+  color: var(--paper-text-on-accent);
+}
+
+.pcanvas-view .pcanvas-pill-btn--primary:hover:not(:disabled) {
+  background: var(--paper-accent-hover);
+  color: var(--paper-text-on-accent);
+}
+
+/* Accent ghost shifts to --paper-accent-hover on hover/active for dark AA >= 6.5:1 */
+.pcanvas-view .pcanvas-pill-btn--accent-ghost {
+  color: var(--paper-accent);
+}
+
+.pcanvas-view .pcanvas-pill-btn--accent-ghost:hover:not(:disabled),
+.pcanvas-view .pcanvas-pill-btn--accent-ghost:active:not(:disabled) {
+  background: var(--paper-bg-hover);
+  color: var(--paper-accent-hover);
+}
+
+/* Macro-LOD hover tooltip */
+.pcanvas-view .pcanvas-macro-tooltip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  padding: 4px 8px;
+  background: var(--paper-bg-elevated);
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-md);
+  box-shadow: var(--paper-shadow-popover);
+  pointer-events: none;
+}
+
+.pcanvas-view .pcanvas-macro-tooltip-kind {
+  font-size: 11px;
+  font-weight: var(--font-semibold, 600);
+  color: var(--paper-text-secondary);
+  white-space: nowrap;
+}
+
+.pcanvas-view .pcanvas-macro-tooltip-title {
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  color: var(--paper-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   8. Bottom-Right Zoom/Fit HUD & Conditional Minimap
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-hud-anchor {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.pcanvas-view .pcanvas-lod-hint {
+  pointer-events: auto;
+  padding: 4px 10px;
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-bg-elevated);
+  border: 1px solid var(--paper-border-default);
+  color: var(--paper-text-secondary);
+  font-size: var(--font-ui-smaller, 12px);
+}
+
+.pcanvas-view .pcanvas-minimap {
+  pointer-events: auto;
+  padding: 4px;
+  background: var(--paper-bg-elevated);
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-md);
+  box-shadow: var(--paper-shadow-popover);
+}
+
+.pcanvas-view .pcanvas-minimap-svg {
+  display: block;
+  width: 160px;
+  height: 104px;
+}
+
+.pcanvas-view .pcanvas-minimap-viewport {
+  fill: color-mix(in srgb, var(--paper-accent) 12%, transparent);
+  stroke: var(--paper-accent);
+  stroke-width: 1.5px;
+  cursor: grab;
+}
+
+.pcanvas-view .pcanvas-minimap-viewport:active {
+  cursor: grabbing;
+}
+
+.pcanvas-view .pcanvas-hud {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 2px;
+  background: var(--paper-bg-elevated);
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-md);
+  box-shadow: var(--paper-shadow-popover);
+}
+
+.pcanvas-view .pcanvas-hud-btn,
+.pcanvas-view .pcanvas-hud-zoom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--paper-radius-sm);
+  background: transparent;
+  color: var(--paper-text-secondary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-hud-zoom {
+  min-width: 44px;
+  color: var(--paper-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.pcanvas-view .pcanvas-hud-btn .pcanvas-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.pcanvas-view .pcanvas-hud-btn:hover:not(:disabled),
+.pcanvas-view .pcanvas-hud-zoom:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+  color: var(--paper-text-primary);
+}
+
+.pcanvas-view .pcanvas-hud-btn:active:not(:disabled),
+.pcanvas-view .pcanvas-hud-zoom:active:not(:disabled) {
+  background: var(--paper-bg-active);
+}
+
+.pcanvas-view .pcanvas-hud-map-toggle[aria-pressed="true"] {
+  background: var(--paper-accent-soft);
+  color: var(--paper-accent-ink);
+}
+
+.pcanvas-view .pcanvas-hud-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--paper-border-subtle);
+}
+
+/* --------------------------------------------------------------------------
+   9. Floating Popovers (Preset Switcher, Filter, Keyboard Shortcuts)
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-popover {
+  position: absolute;
+  top: 44px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 16px);
+  max-height: min(460px, calc(100% - 64px));
+  background: var(--paper-bg-elevated);
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-lg);
+  box-shadow: var(--paper-shadow-popover);
+  overflow: hidden;
+}
+
+.pcanvas-view .pcanvas-preset-popover {
+  left: 8px;
+  width: 312px;
+}
+
+.pcanvas-view .pcanvas-filter-popover {
+  left: 8px;
+  width: 272px;
+}
+
+.pcanvas-view .pcanvas-shortcuts-popover {
+  right: 8px;
+  width: 300px;
+}
+
+.pcanvas-view .pcanvas-popover-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--paper-border-subtle);
+}
+
+.pcanvas-view .pcanvas-popover-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pcanvas-view .pcanvas-popover-title {
+  margin: 0;
+  font-size: var(--font-ui-small, 13px);
+  font-weight: var(--font-semibold, 600);
+  color: var(--paper-text-primary);
+}
+
+.pcanvas-view .pcanvas-popover-caption {
+  margin: 0;
+  font-size: var(--font-ui-smaller, 12px);
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-popover-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-sm);
+  background: var(--paper-bg-surface);
+  color: var(--paper-text-primary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-small, 13px);
+}
+
+.pcanvas-view .pcanvas-popover-input:focus-visible {
+  outline: 2px solid var(--paper-border-focus);
+  outline-offset: 0;
+  border-color: var(--paper-border-focus);
+}
+
+.pcanvas-view .pcanvas-popover-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px 12px;
+}
+
+.pcanvas-view .pcanvas-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--paper-border-subtle);
+}
+
+/* Preset Switcher Groups & Rows */
+.pcanvas-view .pcanvas-preset-group-label {
+  padding: 8px 6px 4px;
+  font-size: 11px;
+  font-weight: var(--font-semibold, 600);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-preset-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--paper-radius-sm);
+  background: transparent;
+  color: var(--paper-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-preset-item:hover {
+  background: var(--paper-bg-hover);
+}
+
+.pcanvas-view .pcanvas-preset-item[aria-selected="true"] {
+  background: var(--paper-accent-soft);
+  color: var(--paper-accent-ink);
+}
+
+.pcanvas-view .pcanvas-preset-item-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pcanvas-view .pcanvas-preset-item-name {
+  font-size: var(--font-ui-small, 13px);
+  font-weight: var(--font-medium, 500);
+}
+
+.pcanvas-view .pcanvas-preset-item-desc {
+  padding-left: 20px;
+  font-size: var(--font-ui-smaller, 12px);
+  color: var(--paper-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pcanvas-view .pcanvas-preset-item[aria-selected="true"] .pcanvas-preset-item-desc {
+  color: var(--paper-accent-ink);
+}
+
+.pcanvas-view .pcanvas-badge-edited {
+  padding: 0 5px;
+  border-radius: var(--paper-radius-sm);
+  border: 1px solid var(--paper-border-default);
+  background: var(--paper-canvas-unfiled-soft);
+  color: var(--paper-text-secondary);
+  font-size: 11px;
+  font-weight: var(--font-medium, 500);
+}
+
+/* Filter Popover Chips & Options */
+.pcanvas-view .pcanvas-filter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.pcanvas-view .pcanvas-filter-section:last-child {
+  margin-bottom: 0;
+}
+
+.pcanvas-view .pcanvas-filter-section-label {
+  font-size: 11px;
+  font-weight: var(--font-semibold, 600);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pcanvas-view .pcanvas-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-sm);
+  background: var(--paper-bg-surface);
+  color: var(--paper-text-primary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-filter-chip:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+}
+
+.pcanvas-view .pcanvas-filter-chip[aria-pressed="true"] {
+  background: var(--paper-accent-soft);
+  border-color: var(--paper-accent);
+  color: var(--paper-accent-ink);
+}
+
+.pcanvas-view .pcanvas-filter-chip:disabled {
+  border-color: var(--paper-border-subtle);
+  color: var(--paper-text-faint);
+  cursor: default;
+}
+
+.pcanvas-view .pcanvas-filter-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--paper-radius-sm);
+  background: transparent;
+  color: var(--paper-text-primary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-filter-option:hover {
+  background: var(--paper-bg-hover);
+}
+
+.pcanvas-view .pcanvas-filter-option[aria-checked="true"] {
+  background: var(--paper-accent-soft);
+  color: var(--paper-accent-ink);
+  font-weight: var(--font-medium, 500);
+}
+
+/* Shortcuts Popover */
+.pcanvas-view .pcanvas-shortcuts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pcanvas-view .pcanvas-shortcuts-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--font-ui-smaller, 12px);
+  color: var(--paper-text-primary);
+}
+
+.pcanvas-view .pcanvas-kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-sm);
+  background: var(--paper-bg-toolbar);
+  color: var(--paper-text-primary);
+  font-family: var(--paper-font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   10. Advisory Banners & Full-Stage Overlays
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-banner-stack {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.pcanvas-view .pcanvas-banner {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 600px;
+  padding: 8px 12px;
+  border-radius: var(--paper-radius-md);
+  border: 1px solid var(--paper-border-default);
+  background: var(--paper-bg-elevated);
+  color: var(--paper-text-primary);
+  box-shadow: var(--paper-shadow-popover);
+  font-size: var(--font-ui-smaller, 12px);
+}
+
+.pcanvas-view .pcanvas-banner--info {
+  background: var(--paper-accent-soft);
+  border-color: var(--paper-accent);
+  color: var(--paper-accent-ink);
+}
+
+.pcanvas-view .pcanvas-banner--warning {
+  background: var(--paper-status-warning-soft);
+  border-color: var(--paper-status-warning);
+  color: var(--paper-status-warning-ink);
+}
+
+.pcanvas-view .pcanvas-banner--hint {
+  border-color: var(--paper-border-subtle);
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-banner-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+
+.pcanvas-view .pcanvas-banner-title {
+  font-weight: var(--font-semibold, 600);
+}
+
+/* Shared Buttons (Banners, Popover Footers, State Overlays) */
+.pcanvas-view .pcanvas-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--paper-radius-sm);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-small, 13px);
+  font-weight: var(--font-medium, 500);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pcanvas-view .pcanvas-btn--sm {
+  height: 26px;
+  padding: 0 8px;
+  font-size: var(--font-ui-smaller, 12px);
+}
+
+.pcanvas-view .pcanvas-btn--primary {
+  background: var(--paper-accent);
+  color: var(--paper-text-on-accent);
+}
+
+.pcanvas-view .pcanvas-btn--primary:hover:not(:disabled) {
+  background: var(--paper-accent-hover);
+}
+
+.pcanvas-view .pcanvas-btn--secondary {
+  background: var(--paper-bg-surface);
+  border-color: var(--paper-border-default);
+  color: var(--paper-text-primary);
+}
+
+.pcanvas-view .pcanvas-btn--secondary:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+  border-color: var(--paper-border-hover);
+}
+
+.pcanvas-view .pcanvas-btn--link {
+  height: 28px;
+  padding: 0 6px;
+  background: transparent;
+  color: var(--paper-accent);
+  font-size: var(--font-ui-smaller, 12px);
+}
+
+.pcanvas-view .pcanvas-btn--link:hover:not(:disabled),
+.pcanvas-view .pcanvas-btn--link:active:not(:disabled) {
+  background: var(--paper-bg-hover);
+  color: var(--paper-accent-hover);
+}
+
+.pcanvas-view .pcanvas-btn:disabled {
+  color: var(--paper-text-faint);
+  border-color: var(--paper-border-subtle);
+  background: transparent;
+  cursor: default;
+}
+
+/* Full-Stage Overlays */
+.pcanvas-view .pcanvas-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: var(--paper-bg-canvas);
+}
+
+.pcanvas-view .pcanvas-state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+  padding: 24px;
+  border-radius: var(--paper-radius-node);
+  border: 1px solid var(--paper-border-default);
+  background: var(--paper-bg-surface);
+  text-align: center;
+}
+
+.pcanvas-view .pcanvas-state-card--error {
+  border-color: var(--paper-status-error-border);
+}
+
+.pcanvas-view .pcanvas-state-icon {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 4px;
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-state-icon--error {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-status-error-soft);
+  color: var(--paper-status-error-ink);
+}
+
+.pcanvas-view .pcanvas-state-title {
+  margin: 0;
+  font-size: var(--font-ui-medium, 14px);
+  font-weight: var(--font-semibold, 600);
+  color: var(--paper-text-primary);
+}
+
+.pcanvas-view .pcanvas-state-body {
+  margin: 0;
+  font-size: var(--font-ui-small, 13px);
+  line-height: 1.5;
+  color: var(--paper-text-secondary);
+}
+
+.pcanvas-view .pcanvas-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Loading Skeleton Geometry (static visual structure; motion sweep owned by design-motion) */
+.pcanvas-view .pcanvas-skeleton-graph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.pcanvas-view .pcanvas-skeleton-hub {
+  width: 160px;
+  height: 48px;
+  border-radius: var(--paper-radius-node);
+  border: 1px solid var(--paper-border-subtle);
+  background: var(--paper-bg-hover);
+}
+
+.pcanvas-view .pcanvas-skeleton-row {
+  display: flex;
+  gap: 12px;
+}
+
+.pcanvas-view .pcanvas-skeleton-card {
+  width: 96px;
+  height: 56px;
+  border-radius: var(--paper-radius-node);
+  border: 1px solid var(--paper-border-subtle);
+  background: var(--paper-bg-hover);
+}
+
+.pcanvas-view .pcanvas-loading-bar {
+  width: 160px;
+  height: 4px;
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-reader-pulse-track);
+  overflow: hidden;
+  position: relative;
+}
+
+.pcanvas-view .pcanvas-loading-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--paper-reader-pulse-bar);
+  opacity: 0.65;
+}
+
+.pcanvas-view .pcanvas-overlay-caption {
+  margin: 0;
+  font-size: var(--font-ui-small, 13px);
+  color: var(--paper-text-secondary);
+}
+
+/* ==========================================================================
+   Custom Paper Canvas (.pcanvas-view) — Motion & Reduced-Motion Layer (D4)
+   Personality: soft+clear ("a sheet sliding onto a desk").
+   Consumes ONLY M1 --paper-dur-* / --paper-delay-* / --paper-ease-* tokens.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. World Crossfade & Active Gesture Suppression (0ms Direct Manipulation)
+   -------------------------------------------------------------------------- */
+
+/* NEVER transition `transform` on .pcanvas-world — camera is JS rAF-driven. */
+.pcanvas-view .pcanvas-world {
+  transition: opacity var(--paper-dur-settle) var(--paper-ease-settle);
+}
+
+.pcanvas-view .pcanvas-stage[data-swap-phase="out"] .pcanvas-world {
+  opacity: 0.35;
+  transition: opacity var(--paper-dur-reveal) var(--paper-ease-settle);
+}
+
+/* Synchronous 1:1 pan/wheel/pinch/minimap scrub: kill all transition lag. */
+.pcanvas-view .pcanvas-stage[data-gesture="active"],
+.pcanvas-view .pcanvas-stage[data-gesture="active"] .pcanvas-world,
+.pcanvas-view .pcanvas-stage[data-gesture="active"] .pcanvas-node,
+.pcanvas-view .pcanvas-stage[data-gesture="active"] .pcanvas-node::after,
+.pcanvas-view .pcanvas-stage[data-gesture="active"] .pcanvas-group,
+.pcanvas-view .pcanvas-stage[data-gesture="active"] .pcanvas-group::after,
+.pcanvas-view .pcanvas-stage[data-gesture="active"] .pcanvas-edge-stroke,
+.pcanvas-view .pcanvas-stage[data-gesture="active"] .pcanvas-minimap-viewport,
+.pcanvas-view[data-panning="true"] .pcanvas-world,
+.pcanvas-view[data-panning="true"] .pcanvas-minimap-viewport {
+  transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
+}
+
+/* Minimap viewport indicator always tracks synchronously (0ms). */
+.pcanvas-view .pcanvas-minimap-viewport {
+  transition: none;
+}
+
+/* --------------------------------------------------------------------------
+   2. Nodes & Groups: Hover (40ms anti-strobe), GPU Halo (::after), 1-Hop Dim
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-node,
+.pcanvas-view .pcanvas-group {
+  transition:
+    border-color var(--paper-dur-settle) var(--paper-ease-settle) 0ms,
+    background-color var(--paper-dur-settle) var(--paper-ease-settle) 0ms,
+    opacity var(--paper-dur-settle) var(--paper-ease-settle) 0ms;
+}
+
+.pcanvas-view .pcanvas-node:hover:not([data-paper-kind="empty"]),
+.pcanvas-view .pcanvas-group:hover {
+  transition:
+    border-color var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover),
+    background-color var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover),
+    opacity var(--paper-dur-settle) var(--paper-ease-settle) 0ms;
+}
+
+/* Instant accessibility focus ring (never delayed, never transitioned). */
+.pcanvas-view .pcanvas-node:focus-visible,
+.pcanvas-view .pcanvas-group:focus-visible {
+  transition-delay: 0ms;
+}
+
+/* GPU-composited selected/search-active halo via ::after opacity (zero box-shadow animation). */
+.pcanvas-view .pcanvas-node::after,
+.pcanvas-view .pcanvas-group::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 1px var(--paper-border-focus),
+    0 0 0 3px var(--paper-canvas-selected-halo);
+  transition: opacity var(--paper-dur-settle) var(--paper-ease-settle) 0ms;
+}
+
+.pcanvas-view .pcanvas-group::after {
+  inset: -1.5px;
+  box-shadow: 0 0 0 3px var(--paper-canvas-selected-halo);
+}
+
+/* Move static box-shadow paint onto ::after so selection fades strictly via opacity. */
+.pcanvas-view .pcanvas-node.is-selected,
+.pcanvas-view .pcanvas-node.is-search-active,
+.pcanvas-view .pcanvas-group.is-selected {
+  box-shadow: none;
+}
+
+.pcanvas-view .pcanvas-node.is-selected::after,
+.pcanvas-view .pcanvas-node.is-search-active::after,
+.pcanvas-view .pcanvas-group.is-selected::after {
+  opacity: 1;
+  transition: opacity var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms;
+}
+
+/* Macro silhouette (< 30%) inverse-scaled focus ring parity on ::after. */
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-node::after {
+  inset: 0;
+  box-shadow: 0 0 0 calc(2px / var(--pcanvas-scale, 1)) var(--paper-border-focus);
+}
+
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-node.is-selected,
+.pcanvas-view[data-lod-silhouette="true"] .pcanvas-node.is-search-active {
+  box-shadow: none;
+}
+
+/* Card kind icon & quick-open / group focus corner cues */
+.pcanvas-view .pcanvas-node-kind-icon,
+.pcanvas-view .pcanvas-node-link {
+  transition: color var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms;
+}
+
+.pcanvas-view .pcanvas-node-open-cue,
+.pcanvas-view .pcanvas-group-focus-cue {
+  transition: opacity var(--paper-dur-settle) var(--paper-ease-settle) 0ms;
+}
+
+.pcanvas-view[data-lod="detail"] .pcanvas-node:hover .pcanvas-node-open-cue,
+.pcanvas-view .pcanvas-group:hover .pcanvas-group-focus-cue {
+  transition: opacity var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover);
+}
+
+.pcanvas-view[data-lod="detail"] .pcanvas-node:focus-visible .pcanvas-node-open-cue,
+.pcanvas-view[data-lod="detail"] .pcanvas-node.is-selected .pcanvas-node-open-cue,
+.pcanvas-view .pcanvas-group:focus-visible .pcanvas-group-focus-cue,
+.pcanvas-view .pcanvas-group.is-selected .pcanvas-group-focus-cue {
+  transition: opacity var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms;
+}
+
+/* --------------------------------------------------------------------------
+   3. SVG Edges & Midpoint Label Badges
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-edge-stroke {
+  transition:
+    stroke var(--paper-dur-settle) var(--paper-ease-settle) 0ms,
+    stroke-opacity var(--paper-dur-settle) var(--paper-ease-settle) 0ms,
+    stroke-width var(--paper-dur-settle) var(--paper-ease-settle) 0ms;
+}
+
+.pcanvas-view .pcanvas-edge:hover .pcanvas-edge-stroke {
+  transition:
+    stroke var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover),
+    stroke-opacity var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover),
+    stroke-width var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover);
+}
+
+.pcanvas-view .pcanvas-edge.is-neighbor .pcanvas-edge-stroke,
+.pcanvas-view .pcanvas-edge.is-selected .pcanvas-edge-stroke {
+  transition:
+    stroke var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms,
+    stroke-opacity var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms,
+    stroke-width var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms;
+}
+
+/* Uses CSS `translate` (independent of inline world `transform`) for pure editorial 2px rise. */
+.pcanvas-view .pcanvas-edge-badge {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms,
+    translate var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms;
+}
+
+.pcanvas-view .pcanvas-edge-badge[data-motion-trigger="hover"][data-motion-state="open"] {
+  transition-delay: var(--paper-delay-hover);
+}
+
+.pcanvas-view .pcanvas-edge-badge[data-motion-state="entering"] {
+  opacity: 0;
+  translate: 0 calc(2px / var(--pcanvas-scale, 1));
+  transition: none;
+}
+
+.pcanvas-view .pcanvas-edge-badge[data-motion-state="closing"] {
+  opacity: 0;
+  translate: 0 calc(2px / var(--pcanvas-scale, 1));
+  transition:
+    opacity var(--paper-dur-reveal) var(--paper-ease-settle) 0ms,
+    translate var(--paper-dur-reveal) var(--paper-ease-settle) 0ms;
+}
+
+/* --------------------------------------------------------------------------
+   4. Interactive Controls: Hover (150ms) & Press Deepen (80ms)
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-tool-btn,
+.pcanvas-view .pcanvas-icon-btn,
+.pcanvas-view .pcanvas-btn,
+.pcanvas-view .pcanvas-pill-btn,
+.pcanvas-view .pcanvas-hud-btn,
+.pcanvas-view .pcanvas-hud-zoom,
+.pcanvas-view .pcanvas-breadcrumb-btn,
+.pcanvas-view .pcanvas-breadcrumb-exit,
+.pcanvas-view .pcanvas-preset-item,
+.pcanvas-view .pcanvas-filter-chip,
+.pcanvas-view .pcanvas-filter-option {
+  transition:
+    background-color var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms,
+    border-color var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms,
+    color var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms;
+}
+
+.pcanvas-view .pcanvas-tool-btn:active:not(:disabled),
+.pcanvas-view .pcanvas-icon-btn:active:not(:disabled),
+.pcanvas-view .pcanvas-btn:active:not(:disabled),
+.pcanvas-view .pcanvas-pill-btn:active:not(:disabled),
+.pcanvas-view .pcanvas-hud-btn:active:not(:disabled),
+.pcanvas-view .pcanvas-hud-zoom:active:not(:disabled),
+.pcanvas-view .pcanvas-breadcrumb-btn:active:not(:disabled),
+.pcanvas-view .pcanvas-breadcrumb-exit:active:not(:disabled),
+.pcanvas-view .pcanvas-preset-item:active:not(:disabled),
+.pcanvas-view .pcanvas-filter-chip:active:not(:disabled),
+.pcanvas-view .pcanvas-filter-option:active:not(:disabled) {
+  transition-duration: var(--paper-dur-press);
+}
+
+.pcanvas-view .pcanvas-chevron {
+  transition: transform var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms;
+}
+
+.pcanvas-view .pcanvas-preset-trigger[aria-expanded="true"] .pcanvas-chevron {
+  transform: rotate(180deg);
+}
+
+/* --------------------------------------------------------------------------
+   5. Floating Chrome Enter/Exit Choreography (data-motion-state contract)
+   Uses CSS `translate` so docked `transform: translateX(-50%)` stays intact.
+   -------------------------------------------------------------------------- */
+
+/* Upward-anchored surfaces (enter +4px -> 0, exit 0 -> +2px):
+   Selection Action Pill, Edge Detail Pill, Conditional Minimap, LOD Hint */
+.pcanvas-view .pcanvas-selection-pill,
+.pcanvas-view .pcanvas-edge-pill,
+.pcanvas-view .pcanvas-minimap,
+.pcanvas-view .pcanvas-lod-hint {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms,
+    translate var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms;
+}
+
+.pcanvas-view .pcanvas-selection-pill[data-motion-state="entering"],
+.pcanvas-view .pcanvas-edge-pill[data-motion-state="entering"],
+.pcanvas-view .pcanvas-minimap[data-motion-state="entering"],
+.pcanvas-view .pcanvas-lod-hint[data-motion-state="entering"] {
+  opacity: 0;
+  translate: 0 4px;
+  transition: none;
+}
+
+.pcanvas-view .pcanvas-selection-pill[data-motion-state="closing"],
+.pcanvas-view .pcanvas-edge-pill[data-motion-state="closing"],
+.pcanvas-view .pcanvas-minimap[data-motion-state="closing"],
+.pcanvas-view .pcanvas-lod-hint[data-motion-state="closing"] {
+  opacity: 0;
+  translate: 0 2px;
+  pointer-events: none;
+  transition:
+    opacity var(--paper-dur-reveal) var(--paper-ease-settle) 0ms,
+    translate var(--paper-dur-reveal) var(--paper-ease-settle) 0ms;
+}
+
+/* Downward-anchored surfaces from toolbar (enter -4px -> 0, exit 0 -> -2px):
+   Preset Switcher, Filter Popover, Shortcuts Popover, Inline Search Bar,
+   Focus Breadcrumb, Advisory Banners */
+.pcanvas-view .pcanvas-popover,
+.pcanvas-view .pcanvas-search-bar,
+.pcanvas-view .pcanvas-breadcrumb,
+.pcanvas-view .pcanvas-banner {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms,
+    translate var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms;
+}
+
+.pcanvas-view .pcanvas-popover[data-motion-state="entering"],
+.pcanvas-view .pcanvas-search-bar[data-motion-state="entering"],
+.pcanvas-view .pcanvas-breadcrumb[data-motion-state="entering"],
+.pcanvas-view .pcanvas-banner[data-motion-state="entering"] {
+  opacity: 0;
+  translate: 0 -4px;
+  transition: none;
+}
+
+.pcanvas-view .pcanvas-popover[data-motion-state="closing"],
+.pcanvas-view .pcanvas-search-bar[data-motion-state="closing"],
+.pcanvas-view .pcanvas-breadcrumb[data-motion-state="closing"],
+.pcanvas-view .pcanvas-banner[data-motion-state="closing"] {
+  opacity: 0;
+  translate: 0 -2px;
+  pointer-events: none;
+  transition:
+    opacity var(--paper-dur-reveal) var(--paper-ease-settle) 0ms,
+    translate var(--paper-dur-reveal) var(--paper-ease-settle) 0ms;
+}
+
+/* Macro-LOD (< 30%) Hover Tooltip (anti-strobe 40ms hover-in, 2px micro-rise) */
+.pcanvas-view .pcanvas-macro-tooltip {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover),
+    translate var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover);
+}
+
+.pcanvas-view .pcanvas-macro-tooltip[data-motion-trigger="keyboard"] {
+  transition-delay: 0ms;
+}
+
+.pcanvas-view .pcanvas-macro-tooltip[data-motion-state="entering"] {
+  opacity: 0;
+  translate: 0 2px;
+  transition: none;
+}
+
+.pcanvas-view .pcanvas-macro-tooltip[data-motion-state="closing"] {
+  opacity: 0;
+  translate: 0 0;
+  transition: opacity var(--paper-dur-reveal) var(--paper-ease-settle) 0ms;
+}
+
+/* Full-stage overlays (Loading, Empty, Error) — calm opacity-only reveal/dismiss */
+.pcanvas-view .pcanvas-overlay {
+  opacity: 1;
+  transition: opacity var(--paper-dur-reveal) var(--paper-ease-reveal) 0ms;
+}
+
+.pcanvas-view .pcanvas-overlay[data-motion-state="entering"] {
+  opacity: 0;
+  transition: none;
+}
+
+.pcanvas-view .pcanvas-overlay[data-motion-state="closing"] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--paper-dur-settle) var(--paper-ease-settle) 0ms;
+}
+
+/* --------------------------------------------------------------------------
+   6. Loading Skeleton & Indeterminate Progress Bar (Progressive Enhancement)
+   Static fallback is the default; loops activate only under no-preference.
+   -------------------------------------------------------------------------- */
+
+.pcanvas-view .pcanvas-skeleton-hub,
+.pcanvas-view .pcanvas-skeleton-card {
+  opacity: 0.65;
+}
+
+/* Reduced-motion / baseline static state: full-width 0.6 opacity bar (M1 §6) */
+.pcanvas-view .pcanvas-loading-bar::after {
+  width: 100%;
+  opacity: 0.6;
+  border-radius: var(--paper-radius-pill);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pcanvas-view .pcanvas-loading-bar::after {
+    width: 40%;
+    opacity: 1;
+    will-change: transform;
+    animation: pcanvas-loading-sweep 1.2s linear infinite;
+  }
+
+  .pcanvas-view .pcanvas-skeleton-hub,
+  .pcanvas-view .pcanvas-skeleton-card {
+    animation: pcanvas-skeleton-pulse 1.6s ease-in-out infinite;
+  }
+
+  .pcanvas-view .pcanvas-skeleton-card:nth-child(2) {
+    animation-delay: var(--paper-dur-press);
+  }
+
+  .pcanvas-view .pcanvas-skeleton-card:nth-child(3) {
+    animation-delay: calc(var(--paper-dur-press) * 2);
+  }
+}
+
+@keyframes pcanvas-loading-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes pcanvas-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* ==========================================================================
+   Paper Reader (.paper-view) — Scoped Hi-Fi Layout, Overlays & Sidebar
+   Assumes M1 Scoped Token Bridge (.paper-view, .pcanvas-view, .paper-pdf-view)
+   from 01-brand-and-tokens.md §3.3 is loaded immediately above.
+   ========================================================================== */
+
+.paper-view {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--paper-bg-pdf-stage);
+  color: var(--paper-text-primary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-small, 13px);
+  line-height: 1.4;
+}
+
+.paper-view *,
+.paper-view *::before,
+.paper-view *::after {
+  box-sizing: border-box;
+}
+
+.paper-view[data-resizing="true"] {
+  user-select: none;
+  cursor: col-resize;
+}
+
+.paper-view .paper-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.paper-view .paper-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+.paper-view .paper-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* --- Shared Buttons & Controls ------------------------------------------- */
+
+.paper-view .paper-btn,
+.paper-view .paper-icon-btn,
+.paper-view .paper-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-small, 13px);
+  font-weight: var(--font-medium, 500);
+  line-height: 1.25;
+  white-space: nowrap;
+  border-radius: var(--paper-radius-sm);
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.paper-view .paper-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+}
+
+.paper-view .paper-btn--compact {
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--font-ui-smaller, 12px);
+}
+
+.paper-view .paper-btn--primary {
+  background: var(--paper-accent);
+  color: var(--paper-text-on-accent);
+  border-color: var(--paper-accent);
+}
+
+.paper-view .paper-btn--primary:hover:not(:disabled),
+.paper-view .paper-btn--primary:active:not(:disabled) {
+  background: var(--paper-accent-hover);
+  border-color: var(--paper-accent-hover);
+}
+
+.paper-view .paper-btn--secondary {
+  background: var(--paper-bg-surface);
+  color: var(--paper-text-primary);
+  border-color: var(--paper-border-default);
+}
+
+.paper-view .paper-btn--secondary:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+  border-color: var(--paper-border-hover);
+}
+
+.paper-view .paper-btn--secondary:active:not(:disabled) {
+  background: var(--paper-bg-active);
+}
+
+.paper-view .paper-btn--ghost {
+  background: transparent;
+  color: var(--paper-text-secondary);
+  border-color: transparent;
+}
+
+.paper-view .paper-btn--ghost:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-btn--ghost:active:not(:disabled) {
+  background: var(--paper-bg-active);
+}
+
+.paper-view .paper-btn--danger {
+  background: var(--paper-status-error-soft);
+  color: var(--paper-status-error-ink);
+  border-color: var(--paper-status-error-border);
+}
+
+.paper-view .paper-btn--danger:hover:not(:disabled),
+.paper-view .paper-btn--danger:active:not(:disabled) {
+  background: var(--paper-status-error);
+  color: var(--paper-status-error-soft);
+  border-color: var(--paper-status-error);
+}
+
+.paper-view .paper-icon-btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--paper-text-secondary);
+}
+
+.paper-view .paper-icon-btn:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-icon-btn:active:not(:disabled) {
+  background: var(--paper-bg-active);
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-link-btn {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--paper-accent);
+}
+
+.paper-view .paper-link-btn:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+  color: var(--paper-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.paper-view .paper-link-btn:active:not(:disabled) {
+  background: var(--paper-bg-active);
+}
+
+.paper-view button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  text-decoration: none;
+}
+
+.paper-view .paper-link-btn:disabled {
+  opacity: 1;
+  color: var(--paper-text-faint);
+}
+
+.paper-view :is(button, input, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--paper-border-focus);
+  outline-offset: 2px;
+}
+
+/* --- 1. Top Toolbar (40px Fixed) ----------------------------------------- */
+
+.paper-view .paper-toolbar {
+  position: relative;
+  z-index: 40;
+  flex: 0 0 40px;
+  height: 40px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+  background: var(--paper-bg-toolbar);
+  border-bottom: 1px solid var(--paper-border-subtle);
+}
+
+.paper-view .paper-toolbar-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.paper-view .paper-toolbar-center,
+.paper-view .paper-toolbar-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.paper-view .paper-toolbar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-ui-medium, 14px);
+  font-weight: var(--font-semibold, 600);
+  letter-spacing: -0.01em;
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-toolbar-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--paper-border-subtle);
+  flex: 0 0 auto;
+}
+
+.paper-view .paper-page-control {
+  display: inline-flex;
+  align-items: center;
+}
+
+.paper-view .paper-page-readout {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--paper-radius-sm);
+  background: transparent;
+  color: var(--paper-text-meta);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.paper-view .paper-page-readout:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-page-control[data-editing="true"] .paper-page-readout,
+.paper-view .paper-page-control[data-editing="false"] .paper-page-jump {
+  display: none;
+}
+
+.paper-view .paper-page-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-ui-smaller, 12px);
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-text-meta);
+}
+
+.paper-view .paper-page-input {
+  width: 44px;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-sm);
+  background: var(--paper-bg-surface);
+  color: var(--paper-text-primary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.paper-view .paper-page-input:focus {
+  border-color: var(--paper-border-focus);
+}
+
+.paper-view .paper-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.paper-view .paper-zoom-btn {
+  width: 28px;
+  padding: 0;
+}
+
+.paper-view .paper-zoom-level {
+  min-width: 44px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--paper-radius-sm);
+  background: transparent;
+  color: var(--paper-text-meta);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+}
+
+.paper-view .paper-zoom-level:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-sidebar-toggle[aria-expanded="true"] {
+  background: var(--paper-accent-soft);
+  color: var(--paper-accent-ink);
+}
+
+.paper-view .paper-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--paper-radius-pill);
+  border: 1px solid var(--paper-border-default);
+  background: var(--paper-bg-surface);
+  color: var(--paper-text-primary);
+  font-size: 11px;
+  font-weight: var(--font-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.paper-view .paper-sidebar-toggle[aria-expanded="true"] .paper-count-badge {
+  border-color: transparent;
+  background: var(--paper-accent);
+  color: var(--paper-text-on-accent);
+}
+
+/* Compact Toolbar Degradation (< 560px) */
+.paper-view[data-toolbar-compact="true"] .paper-toolbar-close .paper-btn-label,
+.paper-view[data-toolbar-compact="true"] .paper-open-in-paper .paper-btn-label {
+  display: none;
+}
+
+.paper-view[data-toolbar-compact="true"] .paper-toolbar-close,
+.paper-view[data-toolbar-compact="true"] .paper-open-in-paper {
+  width: 28px;
+  padding: 0;
+}
+
+/* --- 2. Non-Blocking Top Banner ------------------------------------------ */
+
+.paper-view .paper-reader-banner {
+  position: relative;
+  z-index: 40;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 16px;
+  font-size: var(--font-ui-small, 13px);
+  line-height: 1.4;
+  border-bottom: 1px solid var(--paper-border-subtle);
+}
+
+.paper-view .paper-reader-banner--info {
+  background: var(--paper-accent-soft);
+  color: var(--paper-accent-ink);
+}
+
+.paper-view .paper-reader-banner--warning {
+  background: var(--paper-status-warning-soft);
+  color: var(--paper-status-warning-ink);
+  border-bottom-color: var(--paper-status-warning);
+}
+
+.paper-view .paper-reader-banner--error {
+  background: var(--paper-status-error-soft);
+  color: var(--paper-status-error-ink);
+  border-bottom-color: var(--paper-status-error-border);
+}
+
+.paper-view .paper-banner-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.paper-view .paper-banner-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* --- 3. Split Body & PDF Stage ------------------------------------------- */
+
+.paper-view .paper-split {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.paper-view .paper-pdf-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 360px;
+  min-height: 0;
+  overflow: auto;
+  background: var(--paper-bg-pdf-stage);
+}
+
+.paper-view[data-sidebar-open="false"] .paper-pdf-stage,
+.paper-view[data-layout="narrow"] .paper-pdf-stage {
+  min-width: 0;
+}
+
+.paper-view .paper-pdf-stage:focus-visible {
+  outline: 2px solid var(--paper-border-focus);
+  outline-offset: -2px;
+}
+
+.paper-view .paper-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  min-width: fit-content;
+}
+
+.paper-view .paper-page-wrapper {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  background: var(--paper-bg-pdf-page);
+  border: 1px solid var(--paper-border-subtle);
+  box-shadow: var(--paper-shadow-page);
+}
+
+.paper-view .paper-page-canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--paper-bg-pdf-page);
+}
+
+/* PDF Selectable Text Layer & ::selection Parity (globals.css §1206-1249) */
+.paper-view .paper-text-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.paper-view .paper-text-layer span,
+.paper-view .paper-text-layer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.paper-view .paper-text-layer span.markedContent {
+  height: 100% !important;
+}
+
+.paper-view .paper-text-layer span[data-cached-term] {
+  cursor: pointer;
+}
+
+.paper-view .paper-text-layer ::selection {
+  background: var(--paper-reader-selection);
+  color: transparent;
+}
+
+/* Suppress duplicate native ::selection tint while pending amber overlay is active,
+   keeping the live DOM Range intact for Cmd/Ctrl+C. */
+.paper-view .paper-pdf-stage[data-pending-selection] .paper-text-layer ::selection {
+  background: transparent;
+  color: transparent;
+}
+
+/* PDF Highlight & Cached-Term Overlay Layers (Always-White PDF Canvas) */
+.paper-view .paper-highlight-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.paper-view .paper-term-wash-layer,
+.paper-view .paper-highlight-wash-layer,
+.paper-view .paper-pending-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* No-stacking rest wash: opaque hue children inside opacity: 0.10 multiply layer */
+.paper-view .paper-term-wash-layer,
+.paper-view .paper-highlight-wash-layer {
+  opacity: 0.10;
+  mix-blend-mode: multiply;
+}
+
+.paper-view .paper-term-wash,
+.paper-view .paper-highlight-wash {
+  position: absolute;
+  border-radius: 2px;
+}
+
+.paper-view .paper-term-wash {
+  background: var(--paper-reader-term-wash);
+}
+
+.paper-view .paper-highlight-wash {
+  background: var(--paper-reader-hl-wash);
+}
+
+/* Interactive mark rects: transparent at rest (wash sublayer paints rest) */
+.paper-view .paper-term-rect,
+.paper-view .paper-highlight-rect {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* First-fragment keyboard triggers stay focusable via Tab without breaking drag-select */
+.paper-view button.paper-term-rect,
+.paper-view button.paper-highlight-rect {
+  appearance: none;
+}
+
+.paper-view .paper-term-rect--hover {
+  background: var(--paper-reader-term-full);
+  box-shadow: 0 0 0 1.5px var(--paper-reader-term-ring);
+}
+
+.paper-view .paper-term-rect--active {
+  background: var(--paper-reader-term-full);
+  box-shadow: 0 0 0 2px var(--paper-reader-term-ring);
+}
+
+.paper-view .paper-term-rect--focused,
+.paper-view .paper-term-rect:focus-visible {
+  background: var(--paper-reader-term-full);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--paper-border-focus-on-white);
+}
+
+.paper-view .paper-highlight-rect--hover {
+  background: var(--paper-reader-hl-full);
+  box-shadow: 0 0 0 1.5px var(--paper-reader-hl-ring);
+}
+
+.paper-view .paper-highlight-rect--active {
+  background: var(--paper-reader-hl-active);
+  box-shadow: 0 0 0 1.5px var(--paper-reader-hl-ring);
+}
+
+/* Jump-target & keyboard focus pinned to #4f46e5 on white PDF canvas in both themes */
+.paper-view .paper-highlight-rect--focused,
+.paper-view .paper-highlight-rect.is-flashing,
+.paper-view .paper-highlight-rect:focus-visible {
+  background: var(--paper-reader-hl-full);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--paper-border-focus-on-white);
+}
+
+/* Optimistic highlight while POST is in flight */
+.paper-view .paper-highlight-rect--optimistic {
+  background: var(--paper-reader-hl-pending);
+  outline: 1px dashed var(--paper-reader-hl-ring);
+  outline-offset: -1px;
+}
+
+/* Pending selection overlay while selection bar or Explain request is active */
+.paper-view .paper-highlight-rect--pending {
+  background: var(--paper-reader-hl-pending);
+}
+
+/* Virtualized Page Skeleton & Per-Page Failure Placeholder */
+.paper-view .paper-page-skeleton {
+  flex: 0 0 auto;
+  background: var(--paper-bg-surface);
+  border: 1px solid var(--paper-border-subtle);
+}
+
+.paper-view .paper-page-error {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 16px;
+  background: var(--paper-bg-surface);
+  border: 1px dashed var(--paper-border-default);
+  border-radius: var(--paper-radius-md);
+  color: var(--paper-text-secondary);
+  font-size: var(--font-ui-small, 13px);
+  text-align: center;
+}
+
+/* Floating Back-to-Page Pill */
+.paper-view .paper-back-pill {
+  position: sticky;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-bg-elevated);
+  color: var(--paper-text-primary);
+  box-shadow: var(--paper-shadow-popover);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  cursor: pointer;
+}
+
+.paper-view .paper-back-pill:hover {
+  background: var(--paper-bg-hover);
+  border-color: var(--paper-border-hover);
+}
+
+/* Centered Blocking Stage States (Loading / Offline / Auth / Error / Malformed) */
+.paper-view .paper-stage-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 32px 16px;
+}
+
+.paper-view .paper-stage-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 400px;
+  padding: 24px;
+  text-align: center;
+  background: var(--paper-bg-surface);
+  border: 1px solid var(--paper-border-subtle);
+  border-radius: var(--paper-radius-lg);
+}
+
+.paper-view .paper-stage-card--error {
+  border-color: var(--paper-border-default);
+}
+
+.paper-view .paper-stage-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--paper-text-secondary);
+}
+
+.paper-view .paper-stage-title {
+  margin: 0;
+  font-size: var(--font-ui-large, 16px);
+  font-weight: var(--font-semibold, 600);
+  line-height: 1.3;
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-stage-body {
+  margin: 0;
+  font-size: var(--font-ui-small, 13px);
+  line-height: 1.5;
+  color: var(--paper-text-secondary);
+}
+
+.paper-view .paper-stage-progress {
+  width: 192px;
+  margin-top: 4px;
+}
+
+.paper-view .paper-stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* --- 4. Floating Selection Action Bar ------------------------------------ */
+
+.paper-view .paper-selection-bar {
+  position: absolute;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--paper-bg-elevated);
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-lg);
+  box-shadow: var(--paper-shadow-popover);
+}
+
+.paper-view .paper-selection-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--paper-border-subtle);
+  flex: 0 0 auto;
+}
+
+.paper-view .paper-selection-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--paper-radius-sm);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-small, 13px);
+  font-weight: var(--font-medium, 500);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.paper-view .paper-selection-btn--explain {
+  background: var(--paper-accent);
+  color: var(--paper-text-on-accent);
+  border-color: var(--paper-accent);
+}
+
+.paper-view .paper-selection-btn--explain:hover:not(:disabled),
+.paper-view .paper-selection-btn--explain:active:not(:disabled) {
+  background: var(--paper-accent-hover);
+  border-color: var(--paper-accent-hover);
+}
+
+.paper-view .paper-selection-btn--highlight {
+  background: transparent;
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-selection-btn--highlight:hover:not(:disabled),
+.paper-view .paper-selection-btn--highlight:active:not(:disabled) {
+  background: var(--paper-canvas-highlight-soft);
+  color: var(--paper-canvas-highlight-ink);
+  border-color: var(--paper-canvas-highlight);
+}
+
+.paper-view .paper-selection-btn--copy {
+  background: transparent;
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-selection-btn--copy:hover:not(:disabled) {
+  background: var(--paper-bg-hover);
+}
+
+.paper-view .paper-selection-btn--copy:active:not(:disabled) {
+  background: var(--paper-bg-active);
+}
+
+.paper-view .paper-selection-btn--copy[data-copy-state="copied"] {
+  color: var(--paper-status-success);
+}
+
+.paper-view .paper-selection-btn--copy[data-copy-state="error"] {
+  color: var(--paper-status-error);
+}
+
+/* Compact selection bar (< 400px stage width): Copy collapses to icon-only */
+.paper-view .paper-selection-bar[data-selection-compact="true"] .paper-selection-btn--copy .paper-selection-label {
+  display: none;
+}
+
+.paper-view .paper-selection-bar[data-selection-compact="true"] .paper-selection-btn--copy {
+  width: 28px;
+  padding: 0;
+}
+
+/* --- 5. Drag-Resize Separator -------------------------------------------- */
+
+.paper-view .paper-resize-handle {
+  position: relative;
+  flex: 0 0 8px;
+  width: 8px;
+  margin: 0 -4px;
+  z-index: 15;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  cursor: col-resize;
+  background: transparent;
+}
+
+.paper-view .paper-resize-line {
+  width: 1px;
+  height: 100%;
+  background: var(--paper-border-subtle);
+}
+
+.paper-view .paper-resize-handle:hover .paper-resize-line,
+.paper-view .paper-resize-handle:focus-visible .paper-resize-line,
+.paper-view[data-resizing="true"] .paper-resize-line {
+  width: 2px;
+  background: var(--paper-accent);
+}
+
+.paper-view .paper-resize-handle:focus-visible {
+  outline: 2px solid var(--paper-border-focus);
+  outline-offset: -2px;
+}
+
+.paper-view[data-sidebar-open="false"] .paper-resize-handle,
+.paper-view[data-layout="narrow"] .paper-resize-handle {
+  display: none;
+}
+
+/* --- 6. Right Sidebar (Wide Docked + Narrow Overlay Drawer) -------------- */
+
+.paper-view .paper-drawer-scrim {
+  display: none;
+}
+
+.paper-view .paper-sidebar {
+  flex: 0 0 auto;
+  min-width: 260px;
+  max-width: 520px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper-bg-sidebar);
+  border-left: 1px solid var(--paper-border-subtle);
+  overflow: hidden;
+}
+
+.paper-view[data-layout="wide"][data-sidebar-open="false"] .paper-sidebar {
+  display: none;
+}
+
+.paper-view[data-resizing="true"] .paper-sidebar {
+  transition: none;
+}
+
+/* Narrow Mode (< 720px): Right-Anchored Overlay Drawer */
+.paper-view[data-layout="narrow"] .paper-drawer-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: var(--background-modifier-cover, rgba(10, 10, 10, 0.35));
+}
+
+.paper-view[data-layout="narrow"][data-sidebar-open="true"] .paper-drawer-scrim {
+  display: block;
+}
+
+.paper-view[data-layout="narrow"] .paper-sidebar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 31;
+  width: min(340px, 88%) !important;
+  min-width: 0;
+  max-width: 100%;
+  box-shadow: var(--paper-shadow-popover);
+}
+
+.paper-view[data-layout="narrow"][data-drawer-full="true"] .paper-sidebar {
+  width: 100% !important;
+  border-left: 0;
+}
+
+.paper-view[data-layout="narrow"][data-sidebar-open="false"] .paper-sidebar {
+  display: none;
+}
+
+/* Hide drawer close button in wide docked mode (toolbar owns toggle) */
+.paper-view[data-layout="wide"] .paper-sidebar-close {
+  display: none;
+}
+
+/* Sticky Sidebar Header & Segmented Filter Tabs */
+.paper-view .paper-sidebar-chrome {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 12px 8px;
+  background: var(--paper-bg-sidebar);
+  border-bottom: 1px solid var(--paper-border-subtle);
+}
+
+.paper-view .paper-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.paper-view .paper-sidebar-title {
+  margin: 0;
+  font-size: var(--font-ui-medium, 14px);
+  font-weight: var(--font-semibold, 600);
+  letter-spacing: -0.01em;
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-sidebar-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  background: var(--paper-bg-toolbar);
+  border: 1px solid var(--paper-border-subtle);
+  border-radius: var(--paper-radius-md);
+}
+
+.paper-view .paper-sidebar-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--paper-radius-sm);
+  background: transparent;
+  color: var(--paper-text-secondary);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  cursor: pointer;
+}
+
+.paper-view .paper-sidebar-tab:hover:not([aria-selected="true"]) {
+  background: var(--paper-bg-hover);
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-sidebar-tab[aria-selected="true"] {
+  background: var(--paper-bg-surface);
+  color: var(--paper-text-primary);
+  border-color: var(--paper-border-subtle);
+  font-weight: var(--font-semibold, 600);
+}
+
+.paper-view .paper-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paper-view .paper-tab-count {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-text-meta);
+}
+
+.paper-view .paper-sidebar-tab[aria-selected="true"] .paper-tab-count {
+  padding: 0 4px;
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-accent-soft);
+  color: var(--paper-accent-ink);
+}
+
+/* Scrollable Sidebar Body */
+.paper-view .paper-sidebar-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.paper-view .paper-sidebar-pinned,
+.paper-view .paper-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.paper-view .paper-sidebar-pinned:empty {
+  display: none;
+}
+
+/* --- 7. Sidebar Cards (All 6 Variants) ----------------------------------- */
+
+.paper-view .paper-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 12px 12px 16px;
+  background: var(--paper-bg-surface);
+  border: 1px solid var(--paper-border-subtle);
+  border-radius: var(--paper-radius-lg);
+  overflow: hidden;
+}
+
+/* 3px Semantic Left Accent Bar */
+.paper-view .paper-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: transparent;
+}
+
+.paper-view .paper-card--highlight::before {
+  background: var(--paper-canvas-highlight);
+}
+
+.paper-view .paper-card--explanation::before,
+.paper-view .paper-card--pending::before {
+  background: var(--paper-reader-explain-bar);
+}
+
+.paper-view .paper-card--pending::before {
+  opacity: 0.65;
+}
+
+.paper-view .paper-card--highlight:hover,
+.paper-view .paper-card--explanation:hover {
+  border-color: var(--paper-border-hover);
+}
+
+.paper-view .paper-card.is-active,
+.paper-view .paper-card[aria-current="true"] {
+  border-color: var(--paper-border-focus);
+  box-shadow: 0 0 0 2px var(--paper-canvas-selected-halo);
+}
+
+/* Card Header */
+.paper-view .paper-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.paper-view .paper-card-title-row,
+.paper-view .paper-card-jump-head {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.paper-view .paper-card-jump-head {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--paper-radius-sm);
+}
+
+.paper-view .paper-card-jump-head:hover .paper-card-term {
+  color: var(--paper-accent);
+}
+
+.paper-view .paper-card-kind-icon {
+  margin-top: 2px;
+  width: 14px;
+  height: 14px;
+}
+
+.paper-view .paper-card--explanation .paper-card-kind-icon,
+.paper-view .paper-card--pending .paper-card-kind-icon {
+  color: var(--paper-reader-explain-bar);
+}
+
+.paper-view .paper-card--highlight .paper-card-kind-icon {
+  color: var(--paper-canvas-highlight);
+}
+
+.paper-view .paper-card-kind-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: var(--paper-radius-pill);
+  font-size: 11px;
+  font-weight: var(--font-medium, 500);
+  line-height: 1.35;
+}
+
+.paper-view .paper-card-kind-pill--highlight {
+  background: var(--paper-canvas-highlight-soft);
+  color: var(--paper-canvas-highlight-ink);
+}
+
+.paper-view .paper-card-kind-pill--highlight .paper-icon {
+  width: 12px;
+  height: 12px;
+  color: var(--paper-canvas-highlight-ink);
+}
+
+.paper-view .paper-card-term {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-small, 13px);
+  font-weight: var(--font-semibold, 600);
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-card-head-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Clickable Page {n} Pill (M2 §3.1 — always "Page {n}", never "p. N") */
+.paper-view .paper-page-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  margin: 0;
+  border: 1px solid var(--paper-border-default);
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-canvas-unfiled-soft);
+  color: var(--paper-text-secondary);
+  font-family: var(--paper-font-ui);
+  font-size: 11px;
+  font-weight: var(--font-medium, 500);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.paper-view .paper-page-pill:hover:not(.paper-page-pill--static) {
+  background: var(--paper-accent-soft);
+  color: var(--paper-accent-ink);
+  border-color: var(--paper-accent);
+}
+
+.paper-view .paper-page-pill--static {
+  cursor: default;
+  border-color: var(--paper-border-subtle);
+}
+
+/* Hover / Focus-Visible Delete Icon Button */
+.paper-view .paper-card-delete {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+  opacity: 0;
+}
+
+.paper-view .paper-card:hover .paper-card-delete,
+.paper-view .paper-card:focus-within .paper-card-delete,
+.paper-view .paper-card.is-active .paper-card-delete {
+  opacity: 1;
+}
+
+.paper-view .paper-card-delete:hover:not(:disabled) {
+  background: var(--paper-status-error-soft);
+  color: var(--paper-status-error-ink);
+}
+
+/* Variant 1: Highlight Quote Block (4-line clamp + Show more / Show less) */
+.paper-view .paper-highlight-quote-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--paper-radius-sm);
+}
+
+.paper-view .paper-highlight-quote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--paper-font-serif);
+  font-size: var(--font-ui-medium, 14px);
+  line-height: 1.55;
+  color: var(--paper-text-primary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.paper-view .paper-card--highlight[data-expanded="true"] .paper-highlight-quote {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+/* Variant 2: Complete Explanation — Tags, Dedup Notice, Prose & MathJax */
+.paper-view .paper-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paper-view .paper-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--paper-radius-pill);
+  font-size: 11px;
+  font-weight: var(--font-medium, 500);
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.paper-view .paper-tag-chip--type {
+  background: var(--paper-reader-explain-badge-bg);
+  color: var(--paper-reader-explain-badge-ink);
+}
+
+.paper-view .paper-tag-chip--domain {
+  background: var(--paper-canvas-unfiled-soft);
+  color: var(--paper-text-secondary);
+  border: 1px solid var(--paper-border-subtle);
+}
+
+.paper-view .paper-card-dedup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: var(--paper-radius-sm);
+  border-left: 2px solid var(--paper-canvas-term);
+  background: var(--paper-canvas-term-soft);
+  color: var(--paper-canvas-term-ink);
+  font-size: var(--font-ui-smaller, 12px);
+  line-height: 1.35;
+}
+
+.paper-view .paper-card-dedup .paper-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--paper-canvas-term);
+}
+
+.paper-view .paper-prose {
+  font-family: var(--paper-font-reading);
+  font-size: var(--font-ui-medium, 14px);
+  line-height: 1.6;
+  color: var(--paper-text-primary);
+  overflow-wrap: break-word;
+}
+
+.paper-view .paper-prose > p {
+  margin: 0 0 8px;
+}
+
+.paper-view .paper-prose > p:last-child {
+  margin-bottom: 0;
+}
+
+.paper-view .paper-prose ul,
+.paper-view .paper-prose ol {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+}
+
+.paper-view .paper-prose li {
+  margin-bottom: 4px;
+}
+
+.paper-view .paper-prose code {
+  padding: 1px 4px;
+  border-radius: var(--paper-radius-sm);
+  border: 1px solid var(--paper-border-subtle);
+  background: var(--paper-canvas-unfiled-soft);
+  color: var(--paper-text-primary);
+  font-family: var(--paper-font-mono);
+  font-size: 0.9em;
+}
+
+/* Obsidian loadMathJax() / renderMath() parity inside explanation cards */
+.paper-view .paper-prose .math,
+.paper-view .paper-prose mjx-container,
+.paper-view .paper-card-term mjx-container {
+  color: inherit;
+}
+
+.paper-view .paper-prose .math-block,
+.paper-view .paper-prose mjx-container[display="true"] {
+  display: block;
+  max-width: 100%;
+  margin: 8px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Card Footer, Inline Links & Metadata */
+.paper-view .paper-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.paper-view .paper-card-meta {
+  font-size: var(--font-ui-smaller, 12px);
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-text-meta);
+}
+
+.paper-view .paper-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 2px 4px;
+  margin: 0 -4px;
+  border: 0;
+  border-radius: var(--paper-radius-sm);
+  background: transparent;
+  color: var(--paper-accent);
+  font-family: var(--paper-font-ui);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  cursor: pointer;
+}
+
+.paper-view .paper-inline-link:hover:not(:disabled) {
+  color: var(--paper-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.paper-view .paper-inline-link:disabled {
+  opacity: 1;
+  color: var(--paper-text-faint);
+}
+
+.paper-view .paper-inline-link .paper-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Variant 3: Pending Explanation Progress Bar (static fallback; D4 attaches sweep) */
+.paper-view .paper-progress-track {
+  position: relative;
+  height: 4px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-reader-pulse-track);
+}
+
+.paper-view .paper-progress-bar {
+  height: 100%;
+  width: 34%;
+  border-radius: var(--paper-radius-pill);
+  background: var(--paper-reader-pulse-bar);
+}
+
+/* Variant 4: Error Explanation Card */
+.paper-view .paper-card--error {
+  padding-left: 12px;
+  background: var(--paper-status-error-soft);
+  border-color: var(--paper-status-error-border);
+  color: var(--paper-status-error-ink);
+}
+
+.paper-view .paper-card--error::before {
+  display: none;
+}
+
+.paper-view .paper-card--error .paper-card-kind-icon,
+.paper-view .paper-card--error .paper-card-term {
+  color: var(--paper-status-error-ink);
+}
+
+.paper-view .paper-card-error-msg {
+  margin: 0;
+  font-size: var(--font-ui-small, 13px);
+  line-height: 1.45;
+  color: var(--paper-status-error-ink);
+}
+
+.paper-view .paper-card-dismiss {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+  color: var(--paper-status-error-ink);
+}
+
+.paper-view .paper-card-dismiss:hover:not(:disabled) {
+  background: var(--paper-bg-surface);
+  color: var(--paper-status-error);
+}
+
+.paper-view .paper-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Variant 5: Inline Delete Confirmation Strip */
+.paper-view .paper-delete-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid var(--paper-border-subtle);
+}
+
+.paper-view .paper-delete-prompt {
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: var(--font-medium, 500);
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-delete-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Variant 6: Empty Sidebar & Empty Filtered Tab */
+.paper-view .paper-sidebar-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.paper-view .paper-empty-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--paper-text-secondary);
+}
+
+.paper-view .paper-empty-title {
+  margin: 0;
+  font-size: var(--font-ui-medium, 14px);
+  font-weight: var(--font-semibold, 600);
+  color: var(--paper-text-primary);
+}
+
+.paper-view .paper-empty-body {
+  margin: 0;
+  max-width: 240px;
+  font-size: var(--font-ui-small, 13px);
+  line-height: 1.45;
+  color: var(--paper-text-secondary);
+}
+
+/* ==========================================================================
+   Paper Reader (.paper-view) — Motion Choreography & Reduced-Motion (D4)
+   Personality: soft+clear (M1 §3.3 & §6). Append directly after D3 ui.md §5.
+   ========================================================================== */
+
+/* --- Keyframes (Compositor-first: transform / opacity / paint only) ------- */
+
+@keyframes paper-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes paper-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes paper-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes paper-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes paper-back-pill-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes paper-sidebar-dock-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes paper-sidebar-dock-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+/* Finite single calm emphasis pulse for sidebar -> PDF highlight jump */
+@keyframes paper-hl-jump-pulse {
+  0% {
+    transform: scale(1);
+    background-color: var(--paper-reader-hl-full);
+    box-shadow: 0 0 0 2px var(--paper-border-focus-on-white);
+  }
+  35% {
+    transform: scale(1.02);
+    background-color: var(--paper-reader-hl-full);
+    box-shadow:
+      0 0 0 2px var(--paper-border-focus-on-white),
+      0 0 0 6px var(--paper-canvas-selected-halo);
+  }
+  100% {
+    transform: scale(1);
+    background-color: var(--paper-reader-hl-full);
+    box-shadow: 0 0 0 2px var(--paper-border-focus-on-white);
+  }
+}
+
+/* Finite single calm emphasis pulse for PDF -> sidebar card focus */
+@keyframes paper-card-jump-pulse {
+  0% {
+    border-color: var(--paper-border-focus);
+    box-shadow: 0 0 0 2px var(--paper-canvas-selected-halo);
+  }
+  35% {
+    border-color: var(--paper-border-focus);
+    box-shadow: 0 0 0 4px var(--paper-canvas-selected-halo);
+  }
+  100% {
+    border-color: var(--paper-border-focus);
+    box-shadow: 0 0 0 2px var(--paper-canvas-selected-halo);
+  }
+}
+
+/* Indeterminate progress sweep (34% bar travels -100% -> 300% of own width) */
+@keyframes paper-progress-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/* Calm low-contrast breathing for virtualized PDF page placeholders */
+@keyframes paper-skeleton-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* --- 1. Shared Interactive Controls (80ms press / hover color) ------------ */
+
+.paper-view .paper-btn,
+.paper-view .paper-icon-btn,
+.paper-view .paper-link-btn,
+.paper-view .paper-page-readout,
+.paper-view .paper-zoom-level,
+.paper-view .paper-count-badge,
+.paper-view .paper-selection-btn,
+.paper-view .paper-sidebar-tab,
+.paper-view .paper-tab-count,
+.paper-view .paper-page-pill,
+.paper-view .paper-inline-link,
+.paper-view .paper-back-pill {
+  transition:
+    background-color var(--paper-dur-press) var(--paper-ease-reveal),
+    border-color var(--paper-dur-press) var(--paper-ease-reveal),
+    color var(--paper-dur-press) var(--paper-ease-reveal);
+}
+
+.paper-view .paper-page-input {
+  transition: border-color var(--paper-dur-press) var(--paper-ease-reveal);
+}
+
+/* --- 2. Floating Selection Action Bar (0ms live reposition) --------------- */
+
+.paper-view .paper-selection-bar {
+  /* Deliberately zero transition on top/left so scroll & drag stay glued */
+  transition: none;
+}
+
+.paper-view .paper-selection-bar[data-placement="above"].is-entering {
+  animation: paper-rise-in var(--paper-dur-reveal) var(--paper-ease-reveal) both;
+}
+
+.paper-view .paper-selection-bar[data-placement="below"].is-entering {
+  animation: paper-drop-in var(--paper-dur-reveal) var(--paper-ease-reveal) both;
+}
+
+.paper-view .paper-selection-bar.is-leaving {
+  pointer-events: none;
+  animation: paper-fade-out var(--paper-dur-press) var(--paper-ease-settle) both;
+}
+
+/* --- 3. PDF Highlight & Cached-Term Overlays (Web Parity) ----------------- */
+
+/* Base rest state carries SETTLE transition (200ms, 0ms delay) */
+.paper-view .paper-highlight-rect,
+.paper-view .paper-term-rect {
+  transform-origin: 50% 50%;
+  transition:
+    background-color var(--paper-dur-settle) var(--paper-ease-settle),
+    box-shadow var(--paper-dur-settle) var(--paper-ease-settle),
+    transform var(--paper-dur-settle) var(--paper-ease-settle);
+}
+
+/* Pointer hover-in: 40ms anti-strobe delay + 150ms reveal + subtle 1.02 grow */
+.paper-view .paper-highlight-rect--hover,
+.paper-view .paper-term-rect--hover {
+  transform: scale(1.02);
+  transition:
+    background-color var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover),
+    box-shadow var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover),
+    transform var(--paper-dur-reveal) var(--paper-ease-reveal) var(--paper-delay-hover);
+}
+
+/* Pressed deepen: 80ms fill only, 0ms delay */
+.paper-view .paper-highlight-rect--active,
+.paper-view .paper-term-rect--active {
+  transform: scale(1.02);
+  transition: background-color var(--paper-dur-press) var(--paper-ease-reveal);
+}
+
+/* Keyboard focus-visible & jump-target focus: 150ms reveal, 0ms delay */
+.paper-view .paper-highlight-rect--focused,
+.paper-view .paper-highlight-rect:focus-visible,
+.paper-view .paper-term-rect--focused,
+.paper-view .paper-term-rect:focus-visible {
+  transform: scale(1.02);
+  transition:
+    background-color var(--paper-dur-reveal) var(--paper-ease-reveal),
+    box-shadow var(--paper-dur-reveal) var(--paper-ease-reveal),
+    transform var(--paper-dur-reveal) var(--paper-ease-reveal);
+}
+
+/* Optimistic highlight creation & rollback */
+.paper-view .paper-highlight-rect--optimistic.is-entering {
+  animation: paper-fade-in var(--paper-dur-press) var(--paper-ease-reveal) both;
+}
+
+.paper-view .paper-highlight-rect--optimistic.is-leaving {
+  animation: paper-fade-out var(--paper-dur-press) var(--paper-ease-settle) both;
+}
+
+/* Sidebar -> PDF jump finite target focus pulse (1 calm cycle, zero loop) */
+.paper-view .paper-highlight-rect.is-flashing {
+  animation: paper-hl-jump-pulse calc(var(--paper-dur-settle) * 3) var(--paper-ease-settle) 1 both;
+}
+
+/* --- 4. Resize Handle, Wide Docked Sidebar & Narrow Overlay Drawer -------- */
+
+.paper-view .paper-resize-line {
+  transition: background-color var(--paper-dur-press) var(--paper-ease-reveal);
+}
+
+/* Wide docked toggle enter/exit (compositor-only, avoids PDF reflow jitter) */
+.paper-view[data-layout="wide"] .paper-sidebar.is-entering {
+  animation: paper-sidebar-dock-in var(--paper-dur-settle) var(--paper-ease-settle) both;
+}
+
+.paper-view[data-layout="wide"] .paper-sidebar.is-leaving {
+  pointer-events: none;
+  animation: paper-sidebar-dock-out var(--paper-dur-reveal) var(--paper-ease-settle) both;
+}
+
+/* Wide discrete width reset (double-click handle / keyboard Home, End, Enter) */
+.paper-view[data-layout="wide"]:not([data-resizing="true"]) .paper-sidebar.is-settling-width {
+  transition: width var(--paper-dur-settle) var(--paper-ease-settle);
+}
+
+/* Narrow (<720px) overlay drawer: GPU-composited translateX + scrim opacity */
+.paper-view[data-layout="narrow"] .paper-drawer-scrim {
+  display: block;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--paper-dur-reveal) var(--paper-ease-settle),
+    visibility 0s linear var(--paper-dur-reveal);
+}
+
+.paper-view[data-layout="narrow"][data-sidebar-open="true"] .paper-drawer-scrim {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity var(--paper-dur-settle) var(--paper-ease-reveal),
+    visibility 0s linear 0s;
+}
+
+.paper-view[data-layout="narrow"] .paper-sidebar {
+  display: flex;
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    transform var(--paper-dur-settle) var(--paper-ease-reveal),
+    visibility 0s linear 0s;
+}
+
+.paper-view[data-layout="narrow"][data-sidebar-open="false"] .paper-sidebar {
+  display: flex;
+  transform: translateX(100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform var(--paper-dur-reveal) var(--paper-ease-settle),
+    visibility 0s linear var(--paper-dur-reveal);
+}
+
+/* Suppress drawer/scrim transition during wide <-> narrow breakpoint crossing */
+.paper-view[data-layout-switching="true"] .paper-sidebar,
+.paper-view[data-layout-switching="true"] .paper-drawer-scrim {
+  transition: none;
+  animation: none;
+}
+
+/* STRICT ZERO-LAG DRAG-RESIZE CONTRACT (must win over settle/drawer rules) */
+.paper-view[data-resizing="true"] .paper-sidebar,
+.paper-view[data-resizing="true"] .paper-pdf-stage,
+.paper-view[data-resizing="true"] .paper-resize-line,
+.paper-view[data-resizing="true"] .paper-selection-bar {
+  transition: none;
+  animation: none;
+}
+
+/* --- 5. Sidebar Cards, Pending Sweep, Reveal & Inline Delete -------------- */
+
+.paper-view .paper-card {
+  transition:
+    border-color var(--paper-dur-settle) var(--paper-ease-settle),
+    box-shadow var(--paper-dur-settle) var(--paper-ease-settle);
+}
+
+.paper-view .paper-card--highlight:hover,
+.paper-view .paper-card--explanation:hover {
+  transition:
+    border-color var(--paper-dur-reveal) var(--paper-ease-reveal),
+    box-shadow var(--paper-dur-reveal) var(--paper-ease-reveal);
+}
+
+.paper-view .paper-card-term {
+  transition: color var(--paper-dur-press) var(--paper-ease-reveal);
+}
+
+.paper-view .paper-card.is-entering {
+  animation: paper-rise-in var(--paper-dur-reveal) var(--paper-ease-reveal) both;
+}
+
+.paper-view .paper-card.is-leaving {
+  pointer-events: none;
+  animation: paper-fade-out var(--paper-dur-press) var(--paper-ease-settle) both;
+}
+
+/* PDF -> sidebar card focus pulse (single calm emphasis settling into .is-active) */
+.paper-view .paper-card.is-flashing {
+  animation: paper-card-jump-pulse calc(var(--paper-dur-settle) * 3) var(--paper-ease-settle) 1 both;
+}
+
+/* Pending -> Complete explanation content reveal (prose/tags/dedup/footer) */
+.paper-view .paper-card--explanation.is-revealing .paper-tag-list,
+.paper-view .paper-card--explanation.is-revealing .paper-card-dedup,
+.paper-view .paper-card--explanation.is-revealing .paper-prose,
+.paper-view .paper-card--explanation.is-revealing .paper-card-foot {
+  animation: paper-rise-in var(--paper-dur-reveal) var(--paper-ease-reveal) both;
+}
+
+/* Delete trash icon opacity reveal on card hover / focus-within / active */
+.paper-view .paper-card-delete {
+  transition:
+    opacity var(--paper-dur-reveal) var(--paper-ease-reveal),
+    background-color var(--paper-dur-press) var(--paper-ease-reveal),
+    color var(--paper-dur-press) var(--paper-ease-reveal);
+}
+
+.paper-view .paper-card:focus-within .paper-card-delete {
+  transition-duration: 0ms, var(--paper-dur-press), var(--paper-dur-press);
+}
+
+/* Inline two-step delete confirmation strip */
+.paper-view .paper-delete-confirm.is-entering {
+  animation: paper-drop-in var(--paper-dur-reveal) var(--paper-ease-reveal) both;
+}
+
+.paper-view .paper-delete-confirm.is-leaving {
+  pointer-events: none;
+  animation: paper-fade-out var(--paper-dur-press) var(--paper-ease-settle) both;
+}
+
+/* --- 6. Banners, Back-to-Page Pill & Ambient Loading Indicators ----------- */
+
+.paper-view .paper-reader-banner.is-entering {
+  animation: paper-drop-in var(--paper-dur-reveal) var(--paper-ease-reveal) both;
+}
+
+.paper-view .paper-reader-banner.is-leaving {
+  pointer-events: none;
+  animation: paper-fade-out var(--paper-dur-press) var(--paper-ease-settle) both;
+}
+
+.paper-view .paper-back-pill.is-entering {
+  animation: paper-back-pill-in var(--paper-dur-reveal) var(--paper-ease-reveal) both;
+}
+
+.paper-view .paper-back-pill.is-leaving {
+  pointer-events: none;
+  animation: paper-fade-out var(--paper-dur-press) var(--paper-ease-settle) both;
+}
+
+/* Ambient loops gated strictly to prefers-reduced-motion: no-preference */
+@media (prefers-reduced-motion: no-preference) {
+  .paper-view .paper-progress-bar {
+    animation: paper-progress-sweep 1.2s linear infinite;
+  }
+
+  .paper-view .paper-page-skeleton {
+    animation: paper-skeleton-breathe 1.8s ease-in-out infinite;
+  }
+}
+
+/* ==========================================================================
+   Consolidated Reduced-Motion Overrides (MUST STAY LAST IN SOURCE ORDER)
+   Pairs M1 token duration resets with .pcanvas-view and .paper-view fallbacks.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  /* M1 shared motion token resets */
+  .paper-view,
+  .pcanvas-view,
+  .paper-pdf-view {
+    --paper-dur-press: 0ms;
+    --paper-dur-reveal: 0ms;
+    --paper-dur-settle: 0ms;
+    --paper-dur-camera: 0ms;
+    --paper-delay-hover: 0ms;
+  }
+
+  /* .pcanvas-view reduced-motion overrides */
+  .pcanvas-view .pcanvas-world,
+  .pcanvas-view .pcanvas-node,
+  .pcanvas-view .pcanvas-node::after,
+  .pcanvas-view .pcanvas-group,
+  .pcanvas-view .pcanvas-group::after,
+  .pcanvas-view .pcanvas-edge-stroke,
+  .pcanvas-view .pcanvas-edge-badge,
+  .pcanvas-view .pcanvas-selection-pill,
+  .pcanvas-view .pcanvas-edge-pill,
+  .pcanvas-view .pcanvas-popover,
+  .pcanvas-view .pcanvas-search-bar,
+  .pcanvas-view .pcanvas-breadcrumb,
+  .pcanvas-view .pcanvas-banner,
+  .pcanvas-view .pcanvas-minimap,
+  .pcanvas-view .pcanvas-lod-hint,
+  .pcanvas-view .pcanvas-macro-tooltip,
+  .pcanvas-view .pcanvas-overlay,
+  .pcanvas-view .pcanvas-chevron {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .pcanvas-view .pcanvas-edge-badge,
+  .pcanvas-view .pcanvas-selection-pill,
+  .pcanvas-view .pcanvas-edge-pill,
+  .pcanvas-view .pcanvas-popover,
+  .pcanvas-view .pcanvas-search-bar,
+  .pcanvas-view .pcanvas-breadcrumb,
+  .pcanvas-view .pcanvas-banner,
+  .pcanvas-view .pcanvas-minimap,
+  .pcanvas-view .pcanvas-lod-hint,
+  .pcanvas-view .pcanvas-macro-tooltip {
+    translate: none !important;
+  }
+
+  .pcanvas-view .pcanvas-loading-bar::after,
+  .pcanvas-view .pcanvas-skeleton-hub,
+  .pcanvas-view .pcanvas-skeleton-card {
+    animation: none !important;
+  }
+
+  .pcanvas-view .pcanvas-loading-bar::after {
+    width: 100%;
+    transform: none;
+    opacity: 0.6;
+  }
+
+  .pcanvas-view .pcanvas-skeleton-hub,
+  .pcanvas-view .pcanvas-skeleton-card {
+    opacity: 0.65;
+  }
+
+  /* .paper-view reduced-motion overrides */
+  /* Kill all transitions on interactive chrome, marks, cards, and drawer */
+  .paper-view .paper-btn,
+  .paper-view .paper-icon-btn,
+  .paper-view .paper-link-btn,
+  .paper-view .paper-page-readout,
+  .paper-view .paper-zoom-level,
+  .paper-view .paper-count-badge,
+  .paper-view .paper-page-input,
+  .paper-view .paper-selection-btn,
+  .paper-view .paper-sidebar-tab,
+  .paper-view .paper-tab-count,
+  .paper-view .paper-page-pill,
+  .paper-view .paper-inline-link,
+  .paper-view .paper-back-pill,
+  .paper-view .paper-resize-line,
+  .paper-view .paper-card,
+  .paper-view .paper-card--highlight:hover,
+  .paper-view .paper-card--explanation:hover,
+  .paper-view .paper-card-term,
+  .paper-view .paper-card-delete,
+  .paper-view[data-layout="wide"]:not([data-resizing="true"]) .paper-sidebar.is-settling-width,
+  .paper-view[data-layout="narrow"] .paper-drawer-scrim,
+  .paper-view[data-layout="narrow"][data-sidebar-open="true"] .paper-drawer-scrim,
+  .paper-view[data-layout="narrow"] .paper-sidebar,
+  .paper-view[data-layout="narrow"][data-sidebar-open="false"] .paper-sidebar {
+    transition: none;
+  }
+
+  /* PDF marks: instant color & ring reveals, zero scale growth, zero pulse */
+  .paper-view .paper-highlight-rect,
+  .paper-view .paper-highlight-rect--hover,
+  .paper-view .paper-highlight-rect--active,
+  .paper-view .paper-highlight-rect--focused,
+  .paper-view .paper-highlight-rect:focus-visible,
+  .paper-view .paper-highlight-rect--optimistic.is-entering,
+  .paper-view .paper-highlight-rect--optimistic.is-leaving,
+  .paper-view .paper-highlight-rect.is-flashing,
+  .paper-view .paper-term-rect,
+  .paper-view .paper-term-rect--hover,
+  .paper-view .paper-term-rect--active,
+  .paper-view .paper-term-rect--focused,
+  .paper-view .paper-term-rect:focus-visible {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+
+  /* Keep jump focus ring visibly pinned (#4f46e5) during reduced-motion dwell */
+  .paper-view .paper-highlight-rect.is-flashing {
+    background: var(--paper-reader-hl-full);
+    box-shadow: 0 0 0 2px var(--paper-border-focus-on-white);
+  }
+
+  /* Instant mount/unmount & card emphasis without spatial travel */
+  .paper-view .paper-selection-bar[data-placement="above"].is-entering,
+  .paper-view .paper-selection-bar[data-placement="below"].is-entering,
+  .paper-view .paper-selection-bar.is-leaving,
+  .paper-view[data-layout="wide"] .paper-sidebar.is-entering,
+  .paper-view[data-layout="wide"] .paper-sidebar.is-leaving,
+  .paper-view .paper-card.is-entering,
+  .paper-view .paper-card.is-leaving,
+  .paper-view .paper-card.is-flashing,
+  .paper-view .paper-card--explanation.is-revealing .paper-tag-list,
+  .paper-view .paper-card--explanation.is-revealing .paper-card-dedup,
+  .paper-view .paper-card--explanation.is-revealing .paper-prose,
+  .paper-view .paper-card--explanation.is-revealing .paper-card-foot,
+  .paper-view .paper-delete-confirm.is-entering,
+  .paper-view .paper-delete-confirm.is-leaving,
+  .paper-view .paper-reader-banner.is-entering,
+  .paper-view .paper-reader-banner.is-leaving {
+    animation: none;
+    transform: none;
+  }
+
+  /* Back-to-page pill: kill animation while preserving horizontal centering */
+  .paper-view .paper-back-pill.is-entering,
+  .paper-view .paper-back-pill.is-leaving {
+    animation: none;
+    transform: translateX(-50%);
+  }
+
+  /* Static 0.6 opacity fill for indeterminate progress & 0.7 for page skeleton */
+  .paper-view .paper-progress-bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+    transform: none;
+  }
+
+  .paper-view .paper-page-skeleton {
+    animation: none;
+    opacity: 0.7;
+  }
+}

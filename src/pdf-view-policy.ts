@@ -9,7 +9,9 @@ export const PDF_TOOLBAR_CONTROLS = [
   "title",
   "page",
   "zoom-out",
+  "zoom-level",
   "zoom-in",
+  "toggle-sidebar",
   "open-in-paper",
 ] as const;
 

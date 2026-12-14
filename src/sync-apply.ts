@@ -1,13 +1,18 @@
-import { findPdfHazards, isAllowedVaultPath, isJsonCanvas } from "./payload-guard";
+import {
+  findPdfHazards,
+  isAllowedVaultPath,
+  isJsonCanvas,
+} from "./payload-guard";
 import {
   emptyIndexMarkdown,
   glossaryNoteMarkdown,
   type GlossaryNoteSource,
   hasPaperSyncMarker,
   joinVaultPath,
-  paperStubMarkdown,
   uniqueBasename,
 } from "./vault-notes";
+import { buildPaperFileDocument, isPaperFileContent, serializePaperFile } from "./paper-file";
+import type { CanvasSyncHighlight } from "./canvas/types";
 
 import type {
   ApplyPlan,
@@ -23,6 +28,7 @@ import { PLUGIN_COPY } from "./copy";
 import {
   generateCanvases,
   isGeneratedCanvasPath,
+  LEGACY_OVERVIEW_PATHS,
   OVERVIEW_PATHS,
   serializeCanvas,
   TERMS_DIR,
@@ -98,29 +104,33 @@ export function previewCanvases(
 }
 
 /**
- * True when `content` is a file this plugin wrote: a note with
- * `paper_sync: true` frontmatter, or a canvas whose document-level
- * `paperCollege.source` is `paper.college` (both the server-era canvases and
- * the locally generated ones carry it).
+ * True when `content` is a file this plugin wrote:
+ * - `.paper`: a valid plugin-owned `.paper` remote-pointer JSON document
+ * - `.pcanvas` / `.canvas`: a JSON canvas with `paperCollege.source === "paper.college"`
+ * - `.md`: a note with `paper_sync: true` frontmatter
  */
 export function isPluginOwnedContent(path: string, content: string): boolean {
-  if (!path.toLowerCase().endsWith(".canvas")) {
-    return hasPaperSyncMarker(content);
+  const lower = path.toLowerCase();
+  if (lower.endsWith(".paper")) {
+    return isPaperFileContent(content);
   }
-  try {
-    const parsed = JSON.parse(content) as unknown;
-    if (!parsed || typeof parsed !== "object") {
+  if (lower.endsWith(".canvas") || lower.endsWith(".pcanvas")) {
+    try {
+      const parsed = JSON.parse(content) as unknown;
+      if (!parsed || typeof parsed !== "object") {
+        return false;
+      }
+      const meta = (parsed as Record<string, unknown>).paperCollege;
+      return (
+        !!meta &&
+        typeof meta === "object" &&
+        (meta as Record<string, unknown>).source === "paper.college"
+      );
+    } catch {
       return false;
     }
-    const meta = (parsed as Record<string, unknown>).paperCollege;
-    return (
-      !!meta &&
-      typeof meta === "object" &&
-      (meta as Record<string, unknown>).source === "paper.college"
-    );
-  } catch {
-    return false;
   }
+  return hasPaperSyncMarker(content);
 }
 
 export function normalizeFolderName(raw: string): string {
@@ -147,10 +157,9 @@ export function buildApplyPlan(
   const emptyGlossary = terms.length === 0;
   const usedTermNames = new Set<string>();
   const usedPaperNames = new Set<string>();
-  const termPaths = new Map<string, { term: string; path: string }>();
-  const highlightsById = new Map(
-    (Array.isArray(payload.highlights) ? payload.highlights : []).map((h) => [h.id, h]),
-  );
+  const termNotePaths = new Map<string, string>();
+  const highlights = Array.isArray(payload.highlights) ? payload.highlights : [];
+  const highlightsById = new Map(highlights.map((h) => [h.id, h]));
   const paperTitles = new Map(papers.map((p) => [p.id, p.title]));
 
   if (!glossaryAborted) {
@@ -161,10 +170,7 @@ export function buildApplyPlan(
       });
       if (write) {
         writes.push(write);
-        termPaths.set(term.id, {
-          term: term.term,
-          path: write.relativePath,
-        });
+        termNotePaths.set(term.id, write.relativePath);
       }
     }
     if (emptyGlossary) {
@@ -187,16 +193,17 @@ export function buildApplyPlan(
       list.push(placed);
       figuresByPaper.set(placed.figure.paper_id, list);
     }
+    const highlightsForPaper = (paperId: string): CanvasSyncHighlight[] =>
+      highlights.filter((h) => h.paper_id === paperId);
     for (const paper of papers) {
-      const linked = (termsByPaper.get(paper.id) ?? [])
-        .map((term) => termPaths.get(term.id))
-        .filter((item): item is { term: string; path: string } => Boolean(item));
       const write = planPaperWrite(
         folder,
         paper,
-        linked,
+        termsByPaper.get(paper.id) ?? [],
+        termNotePaths,
         usedPaperNames,
         figuresByPaper.get(paper.id) ?? [],
+        highlightsForPaper(paper.id),
         options.origin,
       );
       if (write) {
@@ -243,9 +250,21 @@ export function buildApplyPlan(
 
 /** Generator paths are sync-folder relative; Obsidian resolves `file` from the vault root. */
 export function rewriteFileNodePaths(document: CanvasDocument, folder: string): CanvasDocument {
-  const nodes = document.nodes.map((node) =>
-    node.type === "file" ? { ...node, file: `${folder}/${node.file}` } : node,
-  );
+  const nodes = document.nodes.map((node) => {
+    const meta = node.paperCollege;
+    const nextMeta =
+      meta && (meta.paperPath || meta.notePath)
+        ? {
+            ...meta,
+            ...(meta.paperPath ? { paperPath: `${folder}/${meta.paperPath}` } : {}),
+            ...(meta.notePath ? { notePath: `${folder}/${meta.notePath}` } : {}),
+          }
+        : meta;
+    if (node.type === "file") {
+      return { ...node, file: `${folder}/${node.file}`, paperCollege: nextMeta };
+    }
+    return nextMeta !== meta ? { ...node, paperCollege: nextMeta } : node;
+  });
   return { ...document, nodes };
 }
 
@@ -270,20 +289,30 @@ function planGlossaryWrite(
 function planPaperWrite(
   folder: string,
   paper: SyncPaper,
-  linked: Array<{ term: string; path: string }>,
+  paperTerms: SyncGlossaryTerm[],
+  termNotePaths: Map<string, string>,
   used: Set<string>,
   figures: PlacedFigure[],
-  baseUrl: string | undefined,
+  highlights: CanvasSyncHighlight[],
+  origin: string | undefined,
 ): PlannedWrite | null {
   const title = paper.title?.trim() || PLUGIN_COPY.pickerUntitled;
   const basename = uniqueBasename(title, paper.id, used);
-  const relativePath = joinVaultPath(folder, PAPERS_DIR, `${basename}.md`);
+  const relativePath = joinVaultPath(folder, PAPERS_DIR, `${basename}.paper`);
   if (!isAllowedVaultPath(relativePath)) {
     return null;
   }
+  const doc = buildPaperFileDocument({
+    paper,
+    highlights,
+    glossaryTerms: paperTerms,
+    termNotePaths,
+    figures,
+    origin,
+  });
   return {
     relativePath,
-    content: paperStubMarkdown(paper, linked, figures, baseUrl),
+    content: serializePaperFile(doc),
     kind: "paper",
   };
 }
@@ -319,17 +348,6 @@ export async function applyPlan(
 
   try {
     await ensureFolderTree(vault, plan.folder);
-    // Prune the legacy Mindmap.canvas if it was plugin-owned
-    const legacyPath = joinVaultPath(plan.folder, LEGACY_CANVAS_FILENAME);
-    const legacyContent = await vault.read(legacyPath);
-    if (
-      legacyContent !== null &&
-      legacyContent !== "" &&
-      (hasPaperSyncMarker(legacyContent) ||
-        isPluginOwnedContent(legacyPath, legacyContent))
-    ) {
-      await vault.writeAtomic(legacyPath, "");
-    }
   } catch (error) {
     const message = error instanceof Error ? error.message : PLUGIN_COPY.folderError;
     result.folderError = message;
@@ -358,6 +376,10 @@ export async function applyPlan(
       result.failed.push(write.relativePath);
       markKindFailed(result, write.kind);
     }
+  }
+
+  if (!plan.papersAborted) {
+    await cleanupStalePapers(vault, plan, result);
   }
 
   if (!plan.canvasAborted) {
@@ -409,6 +431,15 @@ async function cleanupStaleCanvases(
   }
 
   const candidates = new Set<string>(previous ?? (await existingCanvasPaths(vault, folder)));
+  // Always check legacy `.canvas` files on upgrade (including Mindmap.canvas),
+  // even when a manifest already exists from an earlier version.
+  if (previous !== null) {
+    for (const p of await existingCanvasPaths(vault, folder)) {
+      if (p.toLowerCase().endsWith(".canvas")) {
+        candidates.add(p);
+      }
+    }
+  }
   const emptiedParents = new Set<string>();
   for (const path of Array.from(candidates).sort(compareCodeUnits)) {
     if (current.has(path) || !isGeneratedCanvasPath(path)) {
@@ -431,6 +462,21 @@ async function cleanupStaleCanvases(
     }
   }
 
+  // Remove legacy Mindmap.canvas if plugin-owned; leave user-authored files untouched.
+  const legacyMindmapPath = joinVaultPath(folder, LEGACY_CANVAS_FILENAME);
+  const legacyMindmapContent = await vault.read(legacyMindmapPath);
+  if (
+    legacyMindmapContent !== null &&
+    isPluginOwnedContent(legacyMindmapPath, legacyMindmapContent)
+  ) {
+    try {
+      await vault.remove(legacyMindmapPath);
+      result.removed.push(legacyMindmapPath);
+    } catch {
+      // harmless; retried on next sync
+    }
+  }
+
   for (const parent of Array.from(emptiedParents).sort(compareCodeUnits).reverse()) {
     const full = joinVaultPath(folder, parent);
     const children = await vault.children(full);
@@ -446,9 +492,60 @@ async function cleanupStaleCanvases(
   return { folder, paths: Array.from(keep).sort(compareCodeUnits) };
 }
 
-/** Canvases already in the sync folder at any path the generator can emit. */
+/**
+ * Removes legacy plugin-owned `Papers/*.md` stubs (replaced by `.paper`) and
+ * stale plugin-owned `Papers/*.paper` files for deleted or renamed papers.
+ * User-authored `.md` notes and non-plugin `.paper` files are never touched.
+ */
+async function cleanupStalePapers(
+  vault: VaultWriter,
+  plan: ApplyPlan,
+  result: ApplyResult,
+): Promise<void> {
+  const papersDir = joinVaultPath(plan.folder, PAPERS_DIR);
+  const children = await vault.children(papersDir);
+  if (!children) {
+    return;
+  }
+  const currentPaperPaths = new Set(
+    plan.writes.filter((w) => w.kind === "paper").map((w) => w.relativePath),
+  );
+  for (const child of [...children].sort(compareCodeUnits)) {
+    const name = child.split("/").pop() ?? "";
+    const lower = name.toLowerCase();
+    if (currentPaperPaths.has(child)) {
+      continue;
+    }
+    if (lower.endsWith(".md")) {
+      const content = await vault.read(child);
+      if (content === null || !hasPaperSyncMarker(content)) {
+        continue;
+      }
+      try {
+        await vault.remove(child);
+        result.removed.push(child);
+      } catch {
+        // harmless; retried next sync
+      }
+    } else if (lower.endsWith(".paper")) {
+      const content = await vault.read(child);
+      if (content === null || !isPaperFileContent(content)) {
+        continue;
+      }
+      try {
+        await vault.remove(child);
+        result.removed.push(child);
+      } catch {
+        // harmless; retried next sync
+      }
+    }
+  }
+}
+
+/** Canvases already in the sync folder at generator paths (current `.pcanvas` and legacy `.canvas`). */
 async function existingCanvasPaths(vault: VaultWriter, folder: string): Promise<string[]> {
   const out = new Set<string>(Object.values(OVERVIEW_PATHS));
+  for (const legacy of Object.values(LEGACY_OVERVIEW_PATHS)) out.add(legacy);
   const walk = async (relative: string, depth: number): Promise<void> => {
     const children = await vault.children(joinVaultPath(folder, relative));
     if (!children) {
@@ -456,8 +553,9 @@ async function existingCanvasPaths(vault: VaultWriter, folder: string): Promise<
     }
     for (const child of children) {
       const name = child.split("/").pop() ?? "";
+      const lower = name.toLowerCase();
       const rel = `${relative}/${name}`;
-      if (name.toLowerCase().endsWith(".canvas")) {
+      if (lower.endsWith(".canvas") || lower.endsWith(".pcanvas")) {
         out.add(rel);
       } else if (depth > 0) {
         await walk(rel, depth - 1);

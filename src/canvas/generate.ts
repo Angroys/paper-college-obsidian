@@ -72,9 +72,11 @@ import type {
   CanvasColorValue,
   CanvasDocument,
   CanvasEdge,
+  CanvasEdgeMeta,
   CanvasLevel,
   CanvasNode,
   CanvasNodeKind,
+  CanvasNodeMeta,
   CanvasPreset,
   CanvasSide,
   CanvasSyncPayload,
@@ -95,6 +97,14 @@ export const TERMS_DIR = "Terms";
 
 /** The root canvas per preset root. */
 export const OVERVIEW_PATHS: Record<RootKind, string> = {
+  library: "Projects.pcanvas",
+  project: "Projects.pcanvas",
+  paper: "Papers.pcanvas",
+  term: "Terms.pcanvas",
+};
+
+/** Overview canvases from the server-built era, kept so stale-cleanup finds them. */
+export const LEGACY_OVERVIEW_PATHS: Record<RootKind, string> = {
   library: "Projects.canvas",
   project: "Projects.canvas",
   paper: "Papers.canvas",
@@ -102,14 +112,19 @@ export const OVERVIEW_PATHS: Record<RootKind, string> = {
 };
 
 /**
- * True for any path this generator can emit (under any preset). Use it to
- * restrict stale-file cleanup to canvas paths the plugin could have written;
- * pair it with a manifest of paths actually written so user canvases that
- * happen to match are never touched.
+ * True for any path this generator can emit (under any preset), or the
+ * equivalent legacy `.canvas` path from before the `.pcanvas` rename. Use it
+ * to restrict stale-file cleanup to canvas paths the plugin could have
+ * written; pair it with a manifest of paths actually written so user
+ * canvases that happen to match are never touched.
  */
 export function isGeneratedCanvasPath(path: string): boolean {
   if (Object.values(OVERVIEW_PATHS).includes(path)) return true;
-  return /^(Projects|Terms)\/[^/]+\.canvas$/.test(path) || /^Papers\/(?:[^/]+\/)?[^/]+\.canvas$/.test(path);
+  if (Object.values(LEGACY_OVERVIEW_PATHS).includes(path)) return true;
+  return (
+    /^(Projects|Terms)\/[^/]+\.(pcanvas|canvas)$/.test(path) ||
+    /^Papers\/(?:[^/]+\/)?[^/]+\.(pcanvas|canvas)$/.test(path)
+  );
 }
 
 /** Group label band: Obsidian draws a group's label just above its box. */
@@ -201,7 +216,7 @@ function resolveLibrary(payload: CanvasSyncPayload, preset: CanvasPreset): Libra
       id: paper.id,
       title,
       basename,
-      notePath: joinVaultPath(PAPERS_DIR, `${basename}.md`),
+      notePath: joinVaultPath(PAPERS_DIR, `${basename}.paper`),
       canvasPath: "",
       order: index,
       addedFrom: paper.added_from_paper_id ?? null,
@@ -229,7 +244,7 @@ function resolveLibrary(payload: CanvasSyncPayload, preset: CanvasPreset): Libra
       highlightId: row.highlight_id ?? null,
       createdAt: row.created_at ?? "",
       notePath: joinVaultPath(GLOSSARY_DIR, `${basename}.md`),
-      canvasPath: joinVaultPath(TERMS_DIR, `${basename}.canvas`),
+      canvasPath: joinVaultPath(TERMS_DIR, `${basename}.pcanvas`),
       order: index,
     });
   });
@@ -287,7 +302,7 @@ function resolveLibrary(payload: CanvasSyncPayload, preset: CanvasPreset): Libra
       id: project.id,
       name,
       basename,
-      canvasPath: joinVaultPath(PROJECTS_DIR, `${basename}.canvas`),
+      canvasPath: joinVaultPath(PROJECTS_DIR, `${basename}.pcanvas`),
       order: index,
       papers: [],
     };
@@ -325,19 +340,19 @@ function resolveLibrary(payload: CanvasSyncPayload, preset: CanvasPreset): Libra
     id: null,
     name: CANVAS_COPY.unassignedProject,
     basename: unassignedBase,
-    canvasPath: joinVaultPath(PROJECTS_DIR, `${unassignedBase}.canvas`),
+    canvasPath: joinVaultPath(PROJECTS_DIR, `${unassignedBase}.pcanvas`),
     order: Number.MAX_SAFE_INTEGER,
     papers: unfiled.slice(),
   };
 
   for (const paper of papers) {
     if (preset.files.paperFolders === "flat") {
-      paper.canvasPath = joinVaultPath(PAPERS_DIR, `${paper.basename}.canvas`);
+      paper.canvasPath = joinVaultPath(PAPERS_DIR, `${paper.basename}.pcanvas`);
       continue;
     }
     const owner = primary.get(paper.id);
     const folder = owner ? (projectById.get(owner.projectId)?.basename ?? unassignedBase) : unassignedBase;
-    paper.canvasPath = joinVaultPath(PAPERS_DIR, folder, `${paper.basename}.canvas`);
+    paper.canvasPath = joinVaultPath(PAPERS_DIR, folder, `${paper.basename}.pcanvas`);
   }
 
   return {
@@ -437,6 +452,12 @@ interface Item {
   width: number;
   height: number;
   entityId?: string;
+  /** Owning paper id for `.pcanvas` click-through navigation. */
+  paperId?: string;
+  /** Sync-folder relative path to the `.paper` file. */
+  paperPath?: string;
+  /** Sync-folder relative path to the glossary `.md` note. */
+  notePath?: string;
   /** Papers a term node appears in (cross links). */
   paperIds?: string[];
   /** Cite provenance of a paper node (cross links). */
@@ -459,6 +480,8 @@ interface Tree {
   id: string;
   item?: Item;
   group?: Group;
+  /** Optional metadata for the incoming parent -> child edge. */
+  edgeMeta?: CanvasEdgeMeta;
   children: Tree[];
 }
 
@@ -535,7 +558,7 @@ function folderPrefix(opts: Required<GenerateCanvasesOptions>): string {
 }
 
 function wikilink(opts: Required<GenerateCanvasesOptions>, path: string, alias: string): string {
-  return `[[${folderPrefix(opts)}${path.replace(/\.md$/, "")}|${alias}]]`;
+  return `[[${folderPrefix(opts)}${path.replace(/\.(md|paper|pcanvas|canvas)$/, "")}|${alias}]]`;
 }
 
 function paperUrl(opts: Required<GenerateCanvasesOptions>, paperId: string): string {
@@ -598,6 +621,8 @@ function paperItem(c: Canvas, p: RPaper, level: number, link: boolean): Item {
       p.id,
     );
   }
+  item.paperId = p.id;
+  item.paperPath = p.notePath;
   item.addedFrom = p.addedFrom;
   return item;
 }
@@ -611,6 +636,8 @@ function termItem(c: Canvas, t: DTerm, level: number, link: boolean): Item {
   } else {
     item = c.text("term", "term", level, termText(c, t, false), t.rep.id);
   }
+  item.paperId = t.rep.paperId;
+  item.notePath = t.rep.notePath;
   item.paperIds = t.paperIds;
   return item;
 }
@@ -690,7 +717,11 @@ function paperClusters(c: Canvas, paper: RPaper, level: number, ownerId: string)
   }
   if (g.highlights !== "hidden" && highlights.length > 0) {
     const shown = g.maxHighlights > 0 ? highlights.slice(0, g.maxHighlights) : highlights;
-    const items = shown.map((h) => c.text("highlight", "highlight", level, highlightText(c, h), h.id));
+    const items = shown.map((h) => {
+      const item = c.text("highlight", "highlight", level, highlightText(c, h), h.id);
+      item.paperId = h.paperId;
+      return item;
+    });
     if (shown.length < highlights.length) {
       items.push(moreItem(c, level, highlights.length - shown.length, "highlight", paper.notePath));
     }
@@ -862,11 +893,22 @@ function buildPaperCanvas(c: Canvas, paper: RPaper): Tree {
     hubLines(c, paper.title, `${canvasCountTerms(nTerms)} · ${canvasCountHighlights(nHigh)}`, paperUrl(c.opts, paper.id)).join("\n"),
     `paper:${paper.id}`,
   );
+  hub.paperId = paper.id;
+  hub.paperPath = paper.notePath;
   const root = leaf(hub);
   root.children = paperClusters(c, paper, 1, hub.id);
   if (c.preset.connections.backlinks && paper.addedFrom) {
     const source = lib.paperById.get(paper.addedFrom);
-    if (source && source.id !== paper.id) root.children.push(leaf(paperItem(c, source, 1, true)));
+    if (source && source.id !== paper.id) {
+      const sourceTree = leaf(paperItem(c, source, 1, true));
+      sourceTree.edgeMeta = {
+        kind: "cite-add",
+        sourcePaperId: source.id,
+        targetPaperId: paper.id,
+        sourceTitle: source.title,
+      };
+      root.children.push(sourceTree);
+    }
   }
   if (root.children.length === 0) root.children.push(emptyChild(c, CANVAS_COPY.emptyPaper));
 
@@ -894,6 +936,8 @@ function buildTermCanvas(c: Canvas, term: DTerm): Tree {
   const lines = hubLines(c, `${term.rep.term}${term.rep.typeTag ? ` · ${term.rep.typeTag}` : ""}`, canvasTermInPapers(term.paperIds.length), term.paperIds.length > 0 ? paperUrl(c.opts, term.paperIds[0]) : null);
   const full = termText(c, term, true).split("\n").slice(1);
   const hub = c.text("hub", "hub", 0, [...lines, ...full].join("\n"), `term:${term.rep.id}`);
+  hub.paperId = term.rep.paperId;
+  hub.notePath = term.rep.notePath;
   const root = leaf(hub);
   const papers = term.paperIds.map((id) => lib.paperById.get(id)).filter((p): p is RPaper => Boolean(p));
   root.children = sortPapers(lib, papers, c.preset).map((p) => leaf(paperItem(c, p, 1, true)));
@@ -902,7 +946,11 @@ function buildTermCanvas(c: Canvas, term: DTerm): Tree {
     const hs = sortHighlights(lib.highlights.filter((h) => term.highlightIds.includes(h.id)), c.preset);
     const shown = g.maxHighlights > 0 ? hs.slice(0, g.maxHighlights) : hs;
     if (shown.length > 0) {
-      const items = shown.map((h) => c.text("highlight", "highlight", 1, highlightText(c, h), h.id));
+      const items = shown.map((h) => {
+        const item = c.text("highlight", "highlight", 1, highlightText(c, h), h.id);
+        item.paperId = h.paperId;
+        return item;
+      });
       if (shown.length < hs.length) items.push(moreItem(c, 1, hs.length - shown.length, "highlight", null));
       root.children.push(makeGroup(c, hub.id, "highlights", CANVAS_COPY.groupHighlights, "highlight", 1, items));
     }
@@ -1019,6 +1067,13 @@ function render(c: Canvas, root: Tree): CanvasDocument {
 
   const emitItem = (item: Item, x: number, y: number): void => {
     const color = colorFor(c, item.styleKind, item.level);
+    const paperCollege: CanvasNodeMeta = {
+      kind: item.kind,
+      ...(item.entityId ? { entityId: item.entityId } : {}),
+      ...(item.paperId ? { paperId: item.paperId } : {}),
+      ...(item.paperPath ? { paperPath: item.paperPath } : {}),
+      ...(item.notePath ? { notePath: item.notePath } : {}),
+    };
     const base = {
       id: item.id,
       x: round(x),
@@ -1026,7 +1081,7 @@ function render(c: Canvas, root: Tree): CanvasDocument {
       width: item.width,
       height: item.height,
       ...(color ? { color } : {}),
-      paperCollege: item.entityId ? { kind: item.kind, entityId: item.entityId } : { kind: item.kind },
+      paperCollege,
     };
     const node: CanvasNode =
       item.type === "file"
@@ -1070,7 +1125,12 @@ function render(c: Canvas, root: Tree): CanvasDocument {
   // --- Edges (never labelled) ---
   const edges: CanvasEdge[] = [];
   const seen = new Set<string>();
-  const connect = (from: string, to: string, kind: "tree" | "other"): void => {
+  const connect = (
+    from: string,
+    to: string,
+    kind: "tree" | "other",
+    meta?: CanvasEdgeMeta,
+  ): void => {
     if (from === to) return;
     const a = rects.get(from);
     const b = rects.get(to);
@@ -1090,11 +1150,12 @@ function render(c: Canvas, root: Tree): CanvasDocument {
       fromEnd: "none",
       toEnd: p.connections.arrow === "end" ? "arrow" : "none",
       ...(color ? { color } : {}),
+      ...(meta ? { paperCollege: meta } : {}),
     });
   };
 
   for (const t of order) {
-    for (const child of t.children) connect(t.id, child.id, "tree");
+    for (const child of t.children) connect(t.id, child.id, "tree", child.edgeMeta);
   }
   if (p.connections.siblings) {
     for (const t of order) {
@@ -1117,10 +1178,23 @@ function render(c: Canvas, root: Tree): CanvasDocument {
     }
     for (const item of allItems) {
       if (item.kind === "term" && item.paperIds) {
-        for (const pid of item.paperIds) for (const target of paperNodes.get(pid) ?? []) connect(item.id, target, "other");
+        for (const pid of item.paperIds) {
+          for (const target of paperNodes.get(pid) ?? []) {
+            connect(item.id, target, "other", { kind: "reference", targetPaperId: pid });
+          }
+        }
       }
       if (item.kind === "paper" && item.addedFrom) {
-        for (const target of paperNodes.get(item.addedFrom) ?? []) connect(item.id, target, "other");
+        const sourcePaper = c.lib.paperById.get(item.addedFrom);
+        const edgeMeta: CanvasEdgeMeta = {
+          kind: "cite-add",
+          sourcePaperId: item.addedFrom,
+          ...(item.entityId ? { targetPaperId: item.entityId } : {}),
+          ...(sourcePaper ? { sourceTitle: sourcePaper.title } : {}),
+        };
+        for (const target of paperNodes.get(item.addedFrom) ?? []) {
+          connect(item.id, target, "other", edgeMeta);
+        }
       }
     }
   }
